@@ -23,12 +23,8 @@ const go = (path) => { location.hash = path; };
 
 async function api(path, options = {}) {
   const headers = { Accept: 'application/json', ...(options.headers || {}) };
-  if (options.body !== undefined) {
-    headers['Content-Type'] = 'application/json';
-  }
-  if (state.token) {
-    headers.Authorization = `Bearer ${state.token}`;
-  }
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (state.token) headers.Authorization = `Bearer ${state.token}`;
 
   const response = await fetch(path, {
     ...options,
@@ -37,8 +33,7 @@ async function api(path, options = {}) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message = data.message || 'A kérés sikertelen.';
-    throw Object.assign(new Error(message), { status: response.status, data });
+    throw Object.assign(new Error(data.message || 'A kérés sikertelen.'), { status: response.status, data });
   }
   return data;
 }
@@ -54,47 +49,70 @@ async function loadBasics() {
 
 function layout(content, active = '') {
   const navItems = [
-    ['/', 'Főoldal'],
-    ['/movies', 'Filmek'],
-    ['/profile', 'Foglalásaim'],
-    ['/admin', 'Admin'],
+    ['/', 'Home', '/'],
+    ['/movies', 'Filmek', '/movies'],
+    ['/movies', 'Műsor', '/showtimes'],
+    ['/movies', 'Mozik', '/cinemas'],
+    ['/admin', 'Akciók', '/admin'],
+    ['/profile', 'Profil', '/profile'],
   ];
+
   return `
     <div class="shell">
       <header class="nav">
         <div class="container nav-inner">
-          <button class="brand ghost" data-route="/">
-            <img src="/assets/logo/app-icon.svg" alt="">
-            <span>MoziJegy Pro</span>
+          <button class="brand" data-route="/" aria-label="MoziJegy Pro főoldal">
+            <img src="/assets/production/brand-logo.png" alt="MoziJegy Pro">
           </button>
-          <nav class="nav-links">
-            ${navItems.map(([path, label]) => `<button class="${active === path ? 'active' : ''}" data-route="${path}">${label}</button>`).join('')}
+          <nav class="nav-links" aria-label="Fő navigáció">
+            ${navItems.map(([path, label, activeKey]) => `<button class="${active === activeKey ? 'active' : ''}" data-route="${path}">${label}</button>`).join('')}
           </nav>
+          <div class="nav-search">
+            <input class="input compact" placeholder="Keresés filmre, mozira..." data-quick-filter>
+            <button class="icon-btn" data-route="/movies" aria-label="Keresés">⌕</button>
+          </div>
           <div class="nav-actions">
-            ${state.user ? `<span class="user-pill">${state.user.name}</span><button class="ghost" data-action="logout">Kilépés</button>` : `<button class="ghost" data-route="/login">Belépés</button><button class="primary" data-route="/login">Regisztráció</button>`}
+            ${state.user ? `<span class="user-pill">${state.user.name}</span><button class="ghost" data-action="logout">Kilépés</button>` : `<button class="ghost" data-route="/login">Bejelentkezés</button><button class="primary" data-route="/login">Regisztráció</button>`}
           </div>
         </div>
       </header>
       ${content}
       <footer class="footer">
-        <div class="container">MoziJegy Pro · REST API · SQLite · token alapú belépés · ideiglenes ülészárolás</div>
+        <div class="container footer-grid">
+          <div>
+            <img class="footer-logo" src="/assets/production/brand-logo.png" alt="MoziJegy Pro">
+            <p>Online mozijegy-foglalás élő ülésállapottal, tokenes belépéssel és admin felülettel.</p>
+          </div>
+          <div><strong>Oldalak</strong><span>Filmek</span><span>Műsor</span><span>Foglalásaim</span></div>
+          <div><strong>Szolgáltatás</strong><span>2D, 3D, IMAX</span><span>QR jegy</span><span>5 perces ülészár</span></div>
+          <div><strong>Projekt</strong><span>PHP 8.3</span><span>SQLite</span><span>REST API</span></div>
+        </div>
       </footer>
     </div>`;
 }
 
-function movieCard(movie) {
+function movieCard(movie, mode = 'default') {
   return `
-    <article class="movie-card">
-      <img src="${movie.poster_url}" alt="${movie.title}">
+    <article class="movie-card ${mode}">
+      <button class="poster-button" data-movie="${movie.id}" aria-label="${movie.title} részletei">
+        <img src="${movie.poster_url}" alt="${movie.title}">
+      </button>
       <div class="movie-card-body">
-        <h3>${movie.title}</h3>
+        <div class="movie-title-row">
+          <h3>${movie.title}</h3>
+          <span class="score">★ ${movie.rating.toFixed(1)}</span>
+        </div>
         <div class="muted small">${movie.genre}</div>
         <div class="badges">
-          <span class="badge gold">${movie.rating.toFixed(1)} értékelés</span>
+          <span class="badge danger">ÚJ</span>
           <span class="badge">${movie.age_rating}+</span>
           <span class="badge">${movie.duration_minutes} perc</span>
+          <span class="badge">${movie.language}</span>
         </div>
-        <button class="primary" data-movie="${movie.id}">Részletek és jegyek</button>
+        <div class="card-actions">
+          <button class="ghost" data-movie="${movie.id}">Részletek</button>
+          <button class="primary" data-movie="${movie.id}">Jegyvásárlás</button>
+        </div>
       </div>
     </article>`;
 }
@@ -102,21 +120,29 @@ function movieCard(movie) {
 function showtimeCard(showtime) {
   return `
     <article class="showtime-card">
-      <div>
-        <strong>${fmtDate.format(new Date(showtime.start_time.replace(' ', 'T')))}</strong>
-        <div class="muted small">${showtime.cinema_name} · ${showtime.auditorium_name} · ${showtime.language} · ${showtime.format}</div>
+      <div class="showtime-main">
+        <span class="status-dot"></span>
+        <div>
+          <strong>${fmtDate.format(new Date(showtime.start_time.replace(' ', 'T')))}</strong>
+          <div class="muted small">${showtime.cinema_name} · ${showtime.auditorium_name} · ${showtime.language}</div>
+        </div>
       </div>
-      <button class="primary" data-showtime="${showtime.id}">${money(showtime.base_price)}-tól</button>
+      <span class="badge">${showtime.format}</span>
+      <strong>${money(showtime.base_price)}</strong>
+      <button class="primary" data-showtime="${showtime.id}">Jegyfoglalás</button>
     </article>`;
 }
 
 function renderHome() {
-  const featured = state.movies.slice(0, 4).map(movieCard).join('');
+  const featured = state.movies.slice(0, 5).map((movie) => movieCard(movie, 'featured')).join('');
+  const premieres = state.movies.slice(5, 10).map((movie) => movieCard(movie, 'compact-card')).join('');
+
   app.innerHTML = layout(`
     <section class="hero">
-      <div class="container">
-        <h1>Foglalj jó helyet a ma esti filmhez</h1>
-        <p>Filmkeresés, vetítésválasztás, élő ülésállapot és gyors foglalás egy helyen.</p>
+      <div class="container hero-inner">
+        <span class="eyebrow">MoziJegy Pro</span>
+        <h1>Éld át a filmek varázsát a moziban!</h1>
+        <p>Foglalj jegyet gyorsan és egyszerűen. Válassz filmet, vetítést, ülést, majd kapj azonnali foglalási kódot.</p>
         <form class="search-panel" data-form="quick-search">
           <select class="select" name="movie_id">
             <option value="">Válassz filmet</option>
@@ -135,17 +161,34 @@ function renderHome() {
           </select>
           <button class="primary">Jegyek keresése</button>
         </form>
+        <div class="quick-chips">
+          <span>Akció</span><span>Sci-fi</span><span>Családi</span><span>IMAX</span><span>Ma este</span>
+        </div>
       </div>
     </section>
     <main class="container section">
       <div class="section-head">
-        <div>
-          <h2>Jelenleg műsoron</h2>
-          <div class="muted">A legnépszerűbb filmek gyors foglalással.</div>
-        </div>
+        <div><h2>Jelenleg műsoron</h2><div class="muted">Production-view stílusú filmkártyák a kivágott poszterekkel.</div></div>
         <button class="ghost" data-route="/movies">Összes film</button>
       </div>
-      <section class="grid">${featured}</section>
+      <section class="movie-rail">${featured}</section>
+      <section class="promo-grid">
+        <article class="promo-card club">
+          <span class="eyebrow">MoziJegy Pro Klub</span>
+          <h2>3 420 pont</h2>
+          <p>Exkluzív kedvezmények, születésnapi ajándékjegy és extra pontgyűjtés minden foglalásnál.</p>
+          <button class="ghost" data-route="/profile">További részletek</button>
+        </article>
+        <article class="promo-card">
+          <span class="eyebrow">Közelgő premierek</span>
+          <h2>Neked ajánljuk</h2>
+          <div class="mini-poster-row">${state.movies.slice(6, 10).map((movie) => `<img src="${movie.poster_url}" alt="${movie.title}">`).join('')}</div>
+        </article>
+      </section>
+      <div class="section-head">
+        <div><h2>Közelgő premierek</h2><div class="muted">Kisebb ajánló kártyák, mint a referencia alsó szekcióiban.</div></div>
+      </div>
+      <section class="grid">${premieres}</section>
     </main>`, '/');
 }
 
@@ -162,26 +205,38 @@ function renderMovies() {
   const genres = [...new Set(state.movies.flatMap((movie) => movie.genre.split(',').map((genre) => genre.trim())))];
   app.innerHTML = layout(`
     <main class="container section">
-      <div class="section-head">
-        <div>
-          <h1>Filmek</h1>
-          <div class="muted">Keresés cím, műfaj és nyelv szerint.</div>
-        </div>
+      <div class="page-title">
+        <span class="eyebrow">Film katalógus</span>
+        <h1>Filmek</h1>
+        <p class="muted">Sűrű, sidebaros katalógus nézet, szűrőkkel és production-view filmrács szerkezettel.</p>
       </div>
-      <form class="toolbar" data-form="filters">
-        <input class="input" name="q" placeholder="Keresés filmre..." value="${state.filters.q}">
-        <select class="select" name="genre">
-          <option value="">Minden műfaj</option>
-          ${genres.map((genre) => `<option ${state.filters.genre === genre ? 'selected' : ''}>${genre}</option>`).join('')}
-        </select>
-        <select class="select" name="language">
-          <option value="">Minden nyelv</option>
-          <option ${state.filters.language === 'magyar szinkron' ? 'selected' : ''}>magyar szinkron</option>
-          <option ${state.filters.language === 'feliratos' ? 'selected' : ''}>feliratos</option>
-        </select>
-        <button class="primary">Szűrés</button>
-      </form>
-      <section class="grid">${filteredMovies().map(movieCard).join('') || '<div class="notice">Nincs találat.</div>'}</section>
+      <section class="catalog-shell">
+        <aside class="filter-sidebar">
+          <strong>Kategóriák</strong>
+          ${genres.map((genre) => `<button class="${state.filters.genre === genre ? 'active' : ''}" data-filter-genre="${genre}">${genre}</button>`).join('')}
+          <hr>
+          <strong>Formátum</strong>
+          <button data-filter-format="2D">2D</button>
+          <button data-filter-format="3D">3D</button>
+          <button data-filter-format="IMAX">IMAX</button>
+        </aside>
+        <div>
+          <form class="toolbar" data-form="filters">
+            <input class="input" name="q" placeholder="Keresés filmre..." value="${state.filters.q}">
+            <select class="select" name="genre">
+              <option value="">Minden műfaj</option>
+              ${genres.map((genre) => `<option ${state.filters.genre === genre ? 'selected' : ''}>${genre}</option>`).join('')}
+            </select>
+            <select class="select" name="language">
+              <option value="">Minden nyelv</option>
+              <option ${state.filters.language === 'magyar szinkron' ? 'selected' : ''}>magyar szinkron</option>
+              <option ${state.filters.language === 'feliratos' ? 'selected' : ''}>feliratos</option>
+            </select>
+            <button class="primary">Szűrés</button>
+          </form>
+          <section class="grid catalog-grid">${filteredMovies().map(movieCard).join('') || '<div class="notice">Nincs találat.</div>'}</section>
+        </div>
+      </section>
     </main>`, '/movies');
 }
 
@@ -190,26 +245,27 @@ async function renderMovieDetail(id) {
   const payload = await api(`/api/movies/${id}`);
   const movie = payload.data;
   app.innerHTML = layout(`
-    <main class="container section">
-      <section class="detail">
-        <img class="detail-poster" src="${movie.poster_url}" alt="${movie.title}">
-        <div>
-          <h1>${movie.title}</h1>
-          <p class="muted">${movie.description}</p>
-          <div class="badges">
-            <span class="badge gold">${movie.rating.toFixed(1)} értékelés</span>
-            <span class="badge">${movie.genre}</span>
-            <span class="badge">${movie.age_rating}+</span>
-            <span class="badge">${movie.duration_minutes} perc</span>
-            <span class="badge">${movie.language}</span>
-          </div>
-          <div class="section-head">
-            <h2>Vetítések</h2>
-          </div>
-          <div class="showtime-list">
-            ${payload.showtimes.map(showtimeCard).join('') || '<div class="notice">Ehhez a filmhez nincs meghirdetett vetítés.</div>'}
+    <main class="section no-top">
+      <section class="movie-detail-hero" style="--poster:url('${movie.poster_url}')">
+        <div class="container detail-hero-inner">
+          <img class="detail-poster" src="${movie.poster_url}" alt="${movie.title}">
+          <div>
+            <span class="eyebrow">Most műsoron</span>
+            <h1>${movie.title}</h1>
+            <p>${movie.description}</p>
+            <div class="badges">
+              <span class="badge gold">★ ${movie.rating.toFixed(1)}</span>
+              <span class="badge">${movie.genre}</span>
+              <span class="badge">${movie.age_rating}+</span>
+              <span class="badge">${movie.duration_minutes} perc</span>
+              <span class="badge">${movie.language}</span>
+            </div>
           </div>
         </div>
+      </section>
+      <section class="container section">
+        <div class="section-head"><div><h2>Vetítési időpontok</h2><div class="muted">Válassz időpontot, majd ülést.</div></div></div>
+        <div class="showtime-list">${payload.showtimes.map(showtimeCard).join('') || '<div class="notice">Ehhez a filmhez nincs meghirdetett vetítés.</div>'}</div>
       </section>
     </main>`, '/movies');
 }
@@ -227,10 +283,8 @@ async function renderSeats(id) {
   app.innerHTML = layout(`
     <main class="container section">
       <div class="section-head">
-        <div>
-          <h1>Ülésválasztás</h1>
-          <div class="muted">${showtime.movie_title} · ${fmtDate.format(new Date(showtime.start_time.replace(' ', 'T')))} · ${showtime.cinema_name}</div>
-        </div>
+        <div><span class="eyebrow">Ülésválasztás</span><h1>${showtime.movie_title}</h1><div class="muted">${fmtDate.format(new Date(showtime.start_time.replace(' ', 'T')))} · ${showtime.cinema_name} · ${showtime.auditorium_name}</div></div>
+        <div class="timer-pill">${lockText()}</div>
       </div>
       <section class="seat-page">
         <div class="panel seat-map">
@@ -240,13 +294,13 @@ async function renderSeats(id) {
           </div>
           <div class="badges">
             <span class="badge">szabad</span>
-            <span class="badge" style="background: var(--teal); color: #061311;">kiválasztott</span>
-            <span class="badge">zárolt</span>
-            <span class="badge">foglalt</span>
+            <span class="badge selected-demo">kiválasztott</span>
+            <span class="badge warning">zárolt</span>
+            <span class="badge danger">foglalt</span>
           </div>
         </div>
         <aside class="panel summary">
-          <h2>Foglalás</h2>
+          <h2>Kiválasztott helyek</h2>
           <div class="summary-line"><span>Jegytípus</span><select class="select" data-ticket-type>
             <option value="adult" ${state.draft.ticketType === 'adult' ? 'selected' : ''}>Teljes árú</option>
             <option value="student" ${state.draft.ticketType === 'student' ? 'selected' : ''}>Diák</option>
@@ -300,25 +354,27 @@ function renderCheckout() {
   }
   const showtime = state.showtimes.find((item) => item.id === state.draft.showtimeId);
   app.innerHTML = layout(`
-    <main class="container section">
-      <div class="section-head"><h1>Pénztár</h1></div>
+    <main class="container section checkout-scene">
+      <div class="section-head"><div><span class="eyebrow">Foglalás összegzése</span><h1>Pénztár</h1></div></div>
+      <div class="stepper"><span class="done">1 Film</span><span class="done">2 Ülés</span><span class="active">3 Fizetés</span></div>
       <section class="checkout-grid">
         <form class="panel summary" data-form="booking">
+          <h2>Személyes adatok</h2>
           <div class="form-grid">
             <label>Név<input class="input" name="customer_name" required value="${state.user?.name || ''}"></label>
             <label>E-mail<input class="input" name="customer_email" type="email" required value="${state.user?.email || ''}"></label>
             <label class="full">Fizetési mód<select class="select" name="payment_method"><option>Helyszíni fizetés</option><option>Bankkártya placeholder</option></select></label>
-            <label class="full"><input type="checkbox" name="accept_terms" required> Elfogadom a foglalási feltételeket</label>
+            <label class="checkbox full"><input type="checkbox" name="accept_terms" required> Elfogadom a foglalási feltételeket</label>
           </div>
           <button class="primary">Foglalás megerősítése</button>
         </form>
-        <aside class="panel summary">
-          <h2>Összegzés</h2>
+        <aside class="panel summary ticket-summary">
+          <h2>Rendelés összegzése</h2>
           <div class="summary-line"><span>Film</span><strong>${showtime.movie_title}</strong></div>
           <div class="summary-line"><span>Vetítés</span><strong>${fmtDate.format(new Date(showtime.start_time.replace(' ', 'T')))}</strong></div>
           <div class="summary-line"><span>Ülések</span><strong>${state.draft.selectedSeats.length} db</strong></div>
           <div class="summary-line"><span>Jegytípus</span><strong>${ticketLabel(state.draft.ticketType)}</strong></div>
-          <div class="summary-line"><span>Végösszeg</span><strong>${money(state.draft.selectedSeats.length * showtime.base_price)}</strong></div>
+          <div class="summary-line total"><span>Végösszeg</span><strong>${money(state.draft.selectedSeats.length * showtime.base_price)}</strong></div>
           <div class="notice small">A kiválasztott helyeket a rendszer ideiglenesen tartja, amíg véglegesíted a foglalást.</div>
         </aside>
       </section>
@@ -339,14 +395,15 @@ function renderSuccess() {
     <main class="container section">
       <section class="checkout-grid">
         <div>
+          <span class="eyebrow">QR jegy</span>
           <h1>Sikeres foglalás</h1>
           <p class="muted">A visszaigazolás elkészült, a jegyeket a foglalási kóddal tudod átvenni.</p>
           <div class="notice">Foglalási azonosító: <strong>${booking.booking_code}</strong></div>
           <div class="badges">${booking.items.map((item) => `<span class="badge">${item.seat}</span>`).join('')}</div>
           <button class="primary" data-route="/profile">Foglalásaim</button>
         </div>
-        <aside class="panel summary">
-          <img src="${booking.qr_placeholder_url}" alt="QR jegy" style="width:100%;max-width:240px;display:block;margin:0 auto 16px;">
+        <aside class="panel summary ticket-summary">
+          <img src="${booking.qr_placeholder_url}" alt="QR jegy" class="qr-img">
           <div class="summary-line"><span>Film</span><strong>${booking.showtime.movie_title}</strong></div>
           <div class="summary-line"><span>Összeg</span><strong>${money(booking.total_price)}</strong></div>
           <div class="summary-line"><span>E-mail</span><strong>${booking.customer_email}</strong></div>
@@ -358,8 +415,9 @@ function renderSuccess() {
 function renderLogin() {
   app.innerHTML = layout(`
     <main class="container section">
-      <section class="checkout-grid">
+      <section class="checkout-grid auth-scene">
         <form class="panel summary" data-form="login">
+          <span class="eyebrow">Fiók</span>
           <h1>Belépés</h1>
           <label>E-mail<input class="input" name="email" type="email" value="user@mozijegy.test" required></label>
           <label>Jelszó<input class="input" name="password" type="password" value="User1234!" required></label>
@@ -367,6 +425,7 @@ function renderLogin() {
           <p class="muted small">Admin demo: admin@mozijegy.test / Admin1234!</p>
         </form>
         <form class="panel summary" data-form="register">
+          <span class="eyebrow">Új felhasználó</span>
           <h2>Regisztráció</h2>
           <label>Név<input class="input" name="name" required></label>
           <label>E-mail<input class="input" name="email" type="email" required></label>
@@ -385,19 +444,29 @@ async function renderProfile() {
   const payload = await api('/api/me/bookings');
   app.innerHTML = layout(`
     <main class="container section">
-      <div class="section-head">
-        <div><h1>Foglalásaim</h1><div class="muted">${state.user.email}</div></div>
-      </div>
-      <section>
-        ${payload.data.map((booking) => `
-          <article class="booking-row">
-            <img src="${booking.showtime.movie_poster_url}" alt="${booking.showtime.movie_title}">
-            <div>
-              <strong>${booking.showtime.movie_title}</strong>
-              <div class="muted small">${booking.booking_code} · ${fmtDate.format(new Date(booking.showtime.start_time.replace(' ', 'T')))} · ${booking.items.map((item) => item.seat).join(', ')}</div>
-            </div>
-            <strong>${money(booking.total_price)}</strong>
-          </article>`).join('') || '<div class="notice">Még nincs foglalásod.</div>'}
+      <section class="profile-layout">
+        <aside class="profile-sidebar panel">
+          <div class="avatar">${state.user.name.slice(0, 1).toUpperCase()}</div>
+          <h2>${state.user.name}</h2>
+          <p class="muted">${state.user.email}</p>
+          <div class="club-points"><strong>3 420</strong><span>Pro Klub pont</span></div>
+          <button class="primary" data-route="/movies">Új foglalás</button>
+        </aside>
+        <div>
+          <div class="section-head"><div><span class="eyebrow">Profil / Foglalásaim</span><h1>Aktív foglalások</h1></div></div>
+          ${payload.data.map((booking) => `
+            <article class="booking-row">
+              <img src="${booking.showtime.movie_poster_url}" alt="${booking.showtime.movie_title}">
+              <div>
+                <strong>${booking.showtime.movie_title}</strong>
+                <div class="muted small">${booking.booking_code} · ${fmtDate.format(new Date(booking.showtime.start_time.replace(' ', 'T')))} · ${booking.items.map((item) => item.seat).join(', ')}</div>
+              </div>
+              <span class="badge success">Aktív foglalás</span>
+              <strong>${money(booking.total_price)}</strong>
+            </article>`).join('') || '<div class="notice">Még nincs foglalásod.</div>'}
+          <h2>Neked ajánljuk</h2>
+          <section class="mini-recommendations">${state.movies.slice(0, 5).map((movie) => movieCard(movie, 'mini')).join('')}</section>
+        </div>
       </section>
     </main>`, '/profile');
 }
@@ -414,45 +483,61 @@ async function renderAdmin() {
     api('/api/admin/bookings'),
   ]);
   app.innerHTML = layout(`
-    <main class="container section">
-      <div class="section-head"><h1>Admin dashboard</h1></div>
-      <section class="stat-grid">
-        <div class="stat-card"><span class="muted">Filmek</span><strong>${stats.data.movies}</strong></div>
-        <div class="stat-card"><span class="muted">Vetítések</span><strong>${stats.data.showtimes}</strong></div>
-        <div class="stat-card"><span class="muted">Foglalások</span><strong>${stats.data.bookings}</strong></div>
-        <div class="stat-card"><span class="muted">Bevétel</span><strong>${money(stats.data.revenue)}</strong></div>
-      </section>
-      <section class="admin-grid">
-        <form class="panel summary" data-form="movie">
-          <h2>Új film</h2>
-          <input class="input" name="title" placeholder="Cím" required>
-          <textarea class="textarea" name="description" placeholder="Leírás" required></textarea>
-          <div class="form-grid">
-            <input class="input" name="genre" placeholder="Műfaj" required>
-            <input class="input" name="duration_minutes" type="number" placeholder="Perc" required>
-            <input class="input" name="age_rating" type="number" placeholder="Korhatár" required>
-            <input class="input" name="rating" type="number" step="0.1" placeholder="Értékelés">
+    <main class="admin-stage">
+      <aside class="admin-sidebar">
+        <img src="/assets/production/brand-logo.png" alt="MoziJegy Pro">
+        <button class="active">Dashboard</button>
+        <button>Filmek</button>
+        <button>Vetítések</button>
+        <button>Foglalások</button>
+        <button>Statisztikák</button>
+      </aside>
+      <section class="admin-main">
+        <div class="section-head"><div><span class="eyebrow">Admin</span><h1>Dashboard</h1></div><button class="ghost" data-route="/movies">Publikus oldal</button></div>
+        <section class="stat-grid">
+          <div class="stat-card red"><span>Foglalások</span><strong>${stats.data.bookings}</strong></div>
+          <div class="stat-card gold"><span>Bevétel</span><strong>${money(stats.data.revenue)}</strong></div>
+          <div class="stat-card purple"><span>Filmek</span><strong>${stats.data.movies}</strong></div>
+          <div class="stat-card blue"><span>Vetítések</span><strong>${stats.data.showtimes}</strong></div>
+        </section>
+        <section class="admin-grid">
+          <form class="panel summary" data-form="movie">
+            <h2>Új film</h2>
+            <input class="input" name="title" placeholder="Cím" required>
+            <textarea class="textarea" name="description" placeholder="Leírás" required></textarea>
+            <div class="form-grid">
+              <input class="input" name="genre" placeholder="Műfaj" required>
+              <input class="input" name="duration_minutes" type="number" placeholder="Perc" required>
+              <input class="input" name="age_rating" type="number" placeholder="Korhatár" required>
+              <input class="input" name="rating" type="number" step="0.1" placeholder="Értékelés">
+            </div>
+            <button class="primary">Film mentése</button>
+          </form>
+          <form class="panel summary" data-form="showtime">
+            <h2>Új vetítés</h2>
+            <select class="select" name="movie_id">${movies.data.map((movie) => `<option value="${movie.id}">${movie.title}</option>`).join('')}</select>
+            <select class="select" name="auditorium_id"><option value="1">Rubin terem</option><option value="2">Arany terem</option><option value="3">IMAX nagyterem</option></select>
+            <input class="input" name="start_time" type="datetime-local" required>
+            <select class="select" name="language"><option>magyar szinkron</option><option>feliratos</option></select>
+            <select class="select" name="format"><option>2D</option><option>3D</option><option>IMAX</option></select>
+            <input class="input" name="base_price" type="number" value="2490" required>
+            <button class="primary">Vetítés mentése</button>
+          </form>
+        </section>
+        <section class="admin-grid lower">
+          <div class="panel chart-panel">
+            <h2>Bevétel alakulása</h2>
+            <div class="bars">${[42, 68, 54, 78, 92, 63, 84].map((height) => `<span style="height:${height}%"></span>`).join('')}</div>
           </div>
-          <button class="primary">Film mentése</button>
-        </form>
-        <form class="panel summary" data-form="showtime">
-          <h2>Új vetítés</h2>
-          <select class="select" name="movie_id">${movies.data.map((movie) => `<option value="${movie.id}">${movie.title}</option>`).join('')}</select>
-          <select class="select" name="auditorium_id"><option value="1">Rubin terem</option><option value="2">Arany terem</option><option value="3">IMAX nagyterem</option></select>
-          <input class="input" name="start_time" type="datetime-local" required>
-          <select class="select" name="language"><option>magyar szinkron</option><option>feliratos</option></select>
-          <select class="select" name="format"><option>2D</option><option>3D</option><option>IMAX</option></select>
-          <input class="input" name="base_price" type="number" value="2490" required>
-          <button class="primary">Vetítés mentése</button>
-        </form>
-      </section>
-      <section class="section">
-        <h2>Legutóbbi foglalások</h2>
-        ${bookings.data.slice(0, 8).map((booking) => `<article class="booking-row"><div><strong>${booking.booking_code}</strong><div class="muted small">${booking.customer_name}</div></div><div>${booking.movie_title}</div><strong>${money(booking.total_price)}</strong></article>`).join('') || '<div class="notice">Még nincs foglalás.</div>'}
-      </section>
-      <section class="section">
-        <h2>Vetítések</h2>
-        <div class="showtime-list">${showtimes.data.slice(0, 10).map(showtimeCard).join('')}</div>
+          <div class="panel summary">
+            <h2>Legutóbbi foglalások</h2>
+            ${bookings.data.slice(0, 6).map((booking) => `<article class="admin-booking"><strong>${booking.booking_code}</strong><span>${booking.movie_title}</span><b>${money(booking.total_price)}</b></article>`).join('') || '<div class="notice">Még nincs foglalás.</div>'}
+          </div>
+        </section>
+        <section class="section compact-section">
+          <h2>Vetítések</h2>
+          <div class="showtime-list">${showtimes.data.slice(0, 8).map(showtimeCard).join('')}</div>
+        </section>
       </section>
     </main>`, '/admin');
 }
@@ -494,6 +579,13 @@ document.addEventListener('click', async (event) => {
     return;
   }
 
+  const genreButton = event.target.closest('[data-filter-genre]');
+  if (genreButton) {
+    state.filters.genre = state.filters.genre === genreButton.dataset.filterGenre ? '' : genreButton.dataset.filterGenre;
+    renderMovies();
+    return;
+  }
+
   const seatButton = event.target.closest('[data-seat]');
   if (seatButton) {
     const seatId = Number(seatButton.dataset.seat);
@@ -524,6 +616,12 @@ document.addEventListener('change', (event) => {
   if (event.target.matches('[data-ticket-type]')) {
     state.draft.ticketType = event.target.value;
     render();
+  }
+});
+
+document.addEventListener('input', (event) => {
+  if (event.target.matches('[data-quick-filter]')) {
+    state.filters.q = event.target.value;
   }
 });
 
@@ -605,6 +703,8 @@ function persistAuth(payload) {
 setInterval(() => {
   const node = document.querySelector('#lock-countdown');
   if (node) node.textContent = lockText();
+  const pill = document.querySelector('.timer-pill');
+  if (pill) pill.textContent = lockText();
 }, 1000);
 
 window.addEventListener('hashchange', render);
@@ -614,4 +714,3 @@ loadBasics()
   .catch((error) => {
     app.innerHTML = `<main class="container section"><div class="notice error">${error.message}</div><p class="muted">Futtasd: php scripts/migrate.php --seed</p></main>`;
   });
-

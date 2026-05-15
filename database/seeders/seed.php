@@ -24,16 +24,16 @@ return static function (PDO $db): void {
     }
 
     $movies = [
-        ['sivatagi-birodalom', 'Sivatagi Birodalom', 'Egy távoli bolygó homokviharaiban egy fiatal pilóta dönti el egy birodalom sorsát.', 120, 'Sci-fi, Kaland', 6, 8.7, 'magyar szinkron', '/assets/posters/png/sivatagi-birodalom.png', '2026-05-09'],
-        ['majmok-kiralysaga', 'A Majmok Királysága', 'Egy új vezér felemelkedése próbára teszi a törzs hűségét és az emberekkel kötött törékeny békét.', 125, 'Akció, Kaland', 12, 8.5, 'feliratos', '/assets/posters/png/majmok-kiralysaga.png', '2026-04-26'],
-        ['rozsomakok', 'Rozsomákok', 'Két rivális különítmény egyetlen éjszaka alatt kénytelen együtt túlélni a város legveszélyesebb negyedét.', 130, 'Akció, Vígjáték', 16, 8.3, 'magyar szinkron', '/assets/posters/png/rozsomakok.png', '2026-05-01'],
-        ['agymanok-2', 'Agymanók 2.', 'A családi animáció új érzelmekkel, nagyobb kalanddal és sok nevetéssel tér vissza.', 96, 'Animáció, Családi', 6, 8.1, 'magyar szinkron', '/assets/posters/png/agymanok-2.png', '2026-05-12'],
-        ['viharvadaszok', 'Viharvadászok', 'Egy meteorológus csapat versenyt fut az idővel, amikor minden eddiginél nagyobb szupercella közeledik.', 112, 'Akció, Dráma', 12, 7.9, 'feliratos', '/assets/posters/png/viharvadaszok.png', '2026-04-19'],
-        ['orok-hajtovadaszat', 'Örök Hajtóvadászat', 'Egy volt nyomozó rejtélyes üzenetek nyomán szembesül saját lezáratlan múltjával.', 118, 'Thriller', 16, 7.7, 'magyar szinkron', '/assets/posters/png/orok-hajtovadaszat.png', '2026-04-11'],
-        ['galaxis-arnyai', 'Galaxis Árnyai', 'Egy csempészhajó legénysége olyan jelet fog, amely megváltoztathatja az emberiség helyét az univerzumban.', 142, 'Sci-fi', 12, 7.5, 'feliratos', '/assets/posters/png/galaxis-arnyai.png', '2026-05-03'],
-        ['kalandorok', 'Kalandorok', 'Régi barátok indulnak kincsvadászatra, de a térkép többet rejt, mint amit bárki hitt volna.', 108, 'Kaland', 6, 7.3, 'magyar szinkron', '/assets/posters/png/kalandorok.png', '2026-03-28'],
-        ['neon-varos', 'Neon Város', 'Egy futurisztikus metropoliszban egy futár véletlenül a legnagyobb vállalati összeesküvés közepébe kerül.', 124, 'Krimi, Akció', 16, 7.1, 'feliratos', '/assets/posters/png/neon-varos.png', '2026-05-15'],
-        ['csaladi-kaland', 'Családi Kaland', 'Egy nyaralásnak induló hétvége váratlanul országos mentőakcióvá változik.', 101, 'Családi', 6, 6.9, 'magyar szinkron', '/assets/posters/png/csaladi-kaland.png', '2026-04-05'],
+        ['dune-masodik-resz', 'Dűne: Második rész', 'A sivatag nem felejt. Paul Atreides és Chani útja egyre veszélyesebb, miközben a bolygó sorsa eldől.', 166, 'Sci-fi, Kaland', 12, 8.7, 'magyar szinkron', '/assets/production/poster-dune-legacy.webp', '2026-05-09'],
+        ['az-elveszett-vilag', 'Az elveszett világ', 'Egy expedíció ősi romok és vízesések között talál rá arra a titokra, amelyet senkinek sem lett volna szabad felébresztenie.', 125, 'Akció, Kaland', 12, 8.5, 'feliratos', '/assets/production/poster-lost-world.webp', '2026-04-26'],
+        ['rosszfiuk-ujra-akcioban', 'Rosszfiúk újra akcióban', 'Két nyomozó, egy rosszabb terv és egy város, amely egyetlen éjszaka alatt lángba borulhat.', 130, 'Akció, Vígjáték', 16, 8.3, 'magyar szinkron', '/assets/production/poster-bad-boys.webp', '2026-05-01'],
+        ['lumi-varazserdo', 'Lumi varázserdő', 'Kicsi hősök nagy kalandban: Lumi és barátai megmentik a színekből épült erdei királyságot.', 96, 'Animáció, Családi', 6, 8.1, 'magyar szinkron', '/assets/production/poster-lumi.webp', '2026-05-12'],
+        ['viharzona', 'Viharzóna', 'Az ég dühös, nincs hova menekülni. Egy kutatócsapat minden korábbinál nagyobb viharral néz szembe.', 112, 'Akció, Dráma', 12, 7.9, 'feliratos', '/assets/production/poster-viharzona.webp', '2026-04-19'],
+        ['vegzet-utjai', 'Végzet útjai', 'A hamvak földjén egy magányos túlélő olyan útvonalat talál, amely visszavezeti az elveszett otthonokhoz.', 118, 'Akció, Dráma', 16, 7.7, 'magyar szinkron', '/assets/production/poster-vegzet-utjai.webp', '2026-04-11'],
+        ['milo-es-a-titkos-terkep', 'Milo és a titkos térkép', 'Egy kíváncsi macska és apró társa olyan térképet követ, amely minden állomáson újabb csodát rejt.', 92, 'Animáció, Családi', 6, 7.5, 'magyar szinkron', '/assets/production/poster-milo.webp', '2026-05-03'],
+        ['ket-balkezes-es-egy-balhe', 'Két balkezes és egy balhé', 'Két zseni, egy balhé, nulla esély. A félresikerült akcióból az év legnagyobb üldözése lesz.', 108, 'Vígjáték, Akció', 12, 7.3, 'magyar szinkron', '/assets/production/poster-balhe.webp', '2026-03-28'],
+        ['vegzetes-vihar', 'Végzetes vihar', 'Az idő ellen nincs menekvés: egy család egyetlen éjszaka alatt próbál kijutni a lezárt városból.', 124, 'Thriller, Akció', 16, 7.1, 'feliratos', '/assets/production/poster-vegzetes-vihar.webp', '2026-05-15'],
+        ['az-elveszett-birodalom', 'Az elveszett birodalom', 'A dzsungel mélyén rejtőző birodalom csak azoknak tárul fel, akik vállalják az utolsó próbát.', 101, 'Kaland, Családi', 6, 6.9, 'magyar szinkron', '/assets/production/poster-elveszett-birodalom.webp', '2026-04-05'],
     ];
     $movieInsert = $db->prepare(
         'INSERT OR IGNORE INTO movies (slug, title, description, duration_minutes, genre, age_rating, rating, language, poster_url, release_date, trailer_url, created_at, updated_at)
