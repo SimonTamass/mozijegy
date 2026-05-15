@@ -1,0 +1,16 @@
+{
+  "name": "mozijegy/pro",
+  "description": "MoziJegy Pro - PHP 8.3 + SQLite mozijegy-foglaló rendszer",
+  "type": "project",
+  "license": "MIT",
+  "scripts": {
+    "migrate": "php scripts/migrate.php --seed",
+    "serve": "php -S 127.0.0.1:8000 -t public public/router.php",
+    "test": "php tests/run.php"
+  },
+  "require": {
+    "php": ">=8.3",
+    "ext-pdo": "*",
+    "ext-pdo_sqlite": "*"
+  }
+}

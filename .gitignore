@@ -1,0 +1,8 @@
+/vendor/
+/node_modules/
+/storage/*
+!/storage/.gitkeep
+/.env
+/coverage/
+/.playwright-cli/
+/extra_source_dont_push_git/
