@@ -18,8 +18,31 @@ const fmtDate = new Intl.DateTimeFormat('hu-HU', {
 });
 
 const money = (value) => `${Number(value).toLocaleString('hu-HU')} Ft`;
+const FILM_ASSET_BASE = '/assets/production/filmek-page';
+const filmAsset = (path) => `${FILM_ASSET_BASE}/${path}`;
+const uiIcon = (name) => filmAsset(`icons/ui/${name}.svg`);
+const iconImg = (src, className = 'ui-icon') => `<img class="${className}" src="${src}" alt="" aria-hidden="true">`;
 const route = () => location.hash.replace(/^#/, '') || '/';
 const go = (path) => { location.hash = path; };
+
+function genreIconFor(genre) {
+  const normalized = genre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const iconMap = {
+    akcio: 'action',
+    kaland: 'adventure',
+    animacio: 'animation',
+    vigjatek: 'comedy',
+    drama: 'drama',
+    csaladi: 'family',
+    horror: 'horror',
+    thriller: 'thriller',
+    romantikus: 'romance',
+    dokumentum: 'documentary',
+    'sci-fi': 'scifi',
+    scifi: 'scifi',
+  };
+  return filmAsset(`icons/genre/${iconMap[normalized] || 'action'}.svg`);
+}
 
 async function api(path, options = {}) {
   const headers = { Accept: 'application/json', ...(options.headers || {}) };
@@ -62,14 +85,14 @@ function layout(content, active = '') {
       <header class="nav">
         <div class="container nav-inner">
           <button class="brand" data-route="/" aria-label="MoziJegy Pro főoldal">
-            <img src="/assets/production/brand-logo.png" alt="MoziJegy Pro">
+            <img src="${filmAsset('logos/mozijegy-pro-logo.webp')}" alt="MoziJegy Pro">
           </button>
           <nav class="nav-links" aria-label="Fő navigáció">
             ${navItems.map(([path, label, activeKey]) => `<button class="${active === activeKey ? 'active' : ''}" data-route="${path}">${label}</button>`).join('')}
           </nav>
           <div class="nav-search">
             <input class="input compact" placeholder="Keresés filmre, mozira..." data-quick-filter>
-            <button class="icon-btn" data-route="/movies" aria-label="Keresés">⌕</button>
+            <button class="icon-btn" data-route="/movies" aria-label="Keresés">${iconImg(uiIcon('search'))}</button>
           </div>
           <div class="nav-actions">
             ${state.user ? `<span class="user-pill">${state.user.name}</span><button class="ghost" data-action="logout">Kilépés</button>` : `<button class="ghost" data-route="/login">Bejelentkezés</button><button class="primary" data-route="/login">Regisztráció</button>`}
@@ -80,7 +103,7 @@ function layout(content, active = '') {
       <footer class="footer">
         <div class="container footer-grid">
           <div>
-            <img class="footer-logo" src="/assets/production/brand-logo.png" alt="MoziJegy Pro">
+            <img class="footer-logo" src="${filmAsset('logos/mozijegy-pro-logo.webp')}" alt="MoziJegy Pro">
             <p>Online mozijegy-foglalás élő ülésállapottal, tokenes belépéssel és admin felülettel.</p>
           </div>
           <div><strong>Oldalak</strong><span>Filmek</span><span>Műsor</span><span>Foglalásaim</span></div>
@@ -92,26 +115,33 @@ function layout(content, active = '') {
 }
 
 function movieCard(movie, mode = 'default') {
+  const primaryGenre = movie.genre.split(',')[0].trim();
   return `
     <article class="movie-card ${mode}">
-      <button class="poster-button" data-movie="${movie.id}" aria-label="${movie.title} részletei">
-        <img src="${movie.poster_url}" alt="${movie.title}">
-      </button>
+      <div class="poster-frame">
+        <button class="poster-button" data-movie="${movie.id}" aria-label="${movie.title} részletei">
+          <img src="${movie.poster_url}" alt="${movie.title}">
+        </button>
+        <button class="bookmark-btn" type="button" aria-label="${movie.title} mentése">${iconImg(uiIcon('bookmark'))}</button>
+        <span class="age-tag">${movie.age_rating}+</span>
+      </div>
       <div class="movie-card-body">
         <div class="movie-title-row">
           <h3>${movie.title}</h3>
-          <span class="score">★ ${movie.rating.toFixed(1)}</span>
+          <span class="score">${iconImg(uiIcon('star'))}${movie.rating.toFixed(1)}</span>
         </div>
-        <div class="muted small">${movie.genre}</div>
+        <div class="genre-line">${iconImg(genreIconFor(primaryGenre), 'genre-mini')}<span>${movie.genre}</span></div>
+        <div class="movie-meta-row">
+          <span>${iconImg(uiIcon('clock'))}${movie.duration_minutes} perc</span>
+          <span>${iconImg(uiIcon('ticket'))}${movie.showtime_count ?? 0} vetítés</span>
+        </div>
         <div class="badges">
           <span class="badge danger">ÚJ</span>
-          <span class="badge">${movie.age_rating}+</span>
-          <span class="badge">${movie.duration_minutes} perc</span>
           <span class="badge">${movie.language}</span>
         </div>
         <div class="card-actions">
           <button class="ghost" data-movie="${movie.id}">Részletek</button>
-          <button class="primary" data-movie="${movie.id}">Jegyvásárlás</button>
+          <button class="primary" data-movie="${movie.id}">${iconImg(uiIcon('ticket'))} Jegyvásárlás</button>
         </div>
       </div>
     </article>`;
@@ -195,46 +225,71 @@ function renderHome() {
 function filteredMovies() {
   return state.movies.filter((movie) => {
     const q = state.filters.q.toLowerCase();
+    const hasFormat = !state.filters.format || state.showtimes.some((showtime) => showtime.movie_id === movie.id && showtime.format === state.filters.format);
     return (!q || movie.title.toLowerCase().includes(q) || movie.genre.toLowerCase().includes(q))
       && (!state.filters.genre || movie.genre.includes(state.filters.genre))
-      && (!state.filters.language || movie.language === state.filters.language);
+      && (!state.filters.language || movie.language === state.filters.language)
+      && hasFormat;
   });
 }
 
 function renderMovies() {
   const genres = [...new Set(state.movies.flatMap((movie) => movie.genre.split(',').map((genre) => genre.trim())))];
+  const movies = filteredMovies();
+  const formatButtons = ['2D', '3D', 'IMAX'];
   app.innerHTML = layout(`
-    <main class="container section">
-      <div class="page-title">
-        <span class="eyebrow">Film katalógus</span>
+    <section class="films-hero">
+      <div class="container films-hero-inner">
+        <span class="eyebrow">MoziJegy Pro katalógus</span>
         <h1>Filmek</h1>
-        <p class="muted">Sűrű, sidebaros katalógus nézet, szűrőkkel és production-view filmrács szerkezettel.</p>
+        <p>Válassz a premierfilmek közül, szűrj műfajra, nyelvre vagy formátumra, majd foglalj ülőhelyet pár kattintással.</p>
+        <div class="films-hero-stats">
+          <span><strong>${state.movies.length}</strong> film</span>
+          <span><strong>${state.showtimes.length}</strong> vetítés</span>
+          <span><strong>${movies.length}</strong> találat</span>
+        </div>
       </div>
+    </section>
+    <main class="container films-section">
+      <form class="toolbar catalog-toolbar" data-form="filters">
+        <label class="search-field">
+          ${iconImg(uiIcon('search'))}
+          <input name="q" placeholder="Keresés filmre, műfajra..." value="${state.filters.q}">
+        </label>
+        <select class="select" name="genre">
+          <option value="">Minden műfaj</option>
+          ${genres.map((genre) => `<option ${state.filters.genre === genre ? 'selected' : ''}>${genre}</option>`).join('')}
+        </select>
+        <select class="select" name="language">
+          <option value="">Minden nyelv</option>
+          <option ${state.filters.language === 'magyar szinkron' ? 'selected' : ''}>magyar szinkron</option>
+          <option ${state.filters.language === 'feliratos' ? 'selected' : ''}>feliratos</option>
+        </select>
+        <button class="ghost" type="button" data-action="reset-filters">${iconImg(uiIcon('reset'))} Alaphelyzet</button>
+        <button class="primary">${iconImg(uiIcon('filter'))} Szűrés</button>
+        <div class="view-toggle" aria-label="Nézet">
+          <button type="button" class="active" aria-label="Rács nézet">${iconImg(uiIcon('grid'))}</button>
+          <button type="button" aria-label="Lista nézet">${iconImg(uiIcon('list'))}</button>
+        </div>
+      </form>
       <section class="catalog-shell">
         <aside class="filter-sidebar">
-          <strong>Kategóriák</strong>
-          ${genres.map((genre) => `<button class="${state.filters.genre === genre ? 'active' : ''}" data-filter-genre="${genre}">${genre}</button>`).join('')}
+          <div class="filter-title">${iconImg(uiIcon('filter'))}<strong>Szűrők</strong></div>
+          <button class="${state.filters.genre === '' ? 'active' : ''}" data-filter-genre="">${iconImg(uiIcon('plus'))}<span>Összes műfaj</span><b>${state.movies.length}</b></button>
+          ${genres.map((genre) => {
+            const count = state.movies.filter((movie) => movie.genre.includes(genre)).length;
+            return `<button class="${state.filters.genre === genre ? 'active' : ''}" data-filter-genre="${genre}">${iconImg(genreIconFor(genre), 'genre-mini')}<span>${genre}</span><b>${count}</b></button>`;
+          }).join('')}
           <hr>
-          <strong>Formátum</strong>
-          <button data-filter-format="2D">2D</button>
-          <button data-filter-format="3D">3D</button>
-          <button data-filter-format="IMAX">IMAX</button>
+          <div class="filter-title">${iconImg(uiIcon('ticket'))}<strong>Formátum</strong></div>
+          ${formatButtons.map((format) => `<button class="${state.filters.format === format ? 'active' : ''}" data-filter-format="${format}">${iconImg(uiIcon('chevron-right'))}<span>${format}</span></button>`).join('')}
         </aside>
         <div>
-          <form class="toolbar" data-form="filters">
-            <input class="input" name="q" placeholder="Keresés filmre..." value="${state.filters.q}">
-            <select class="select" name="genre">
-              <option value="">Minden műfaj</option>
-              ${genres.map((genre) => `<option ${state.filters.genre === genre ? 'selected' : ''}>${genre}</option>`).join('')}
-            </select>
-            <select class="select" name="language">
-              <option value="">Minden nyelv</option>
-              <option ${state.filters.language === 'magyar szinkron' ? 'selected' : ''}>magyar szinkron</option>
-              <option ${state.filters.language === 'feliratos' ? 'selected' : ''}>feliratos</option>
-            </select>
-            <button class="primary">Szűrés</button>
-          </form>
-          <section class="grid catalog-grid">${filteredMovies().map(movieCard).join('') || '<div class="notice">Nincs találat.</div>'}</section>
+          <div class="catalog-summary">
+            <div><strong>${movies.length} film</strong><span class="muted small">Rendezés: népszerűség és értékelés szerint</span></div>
+            <span class="badge">${state.filters.genre || 'Minden műfaj'}</span>
+          </div>
+          <section class="grid catalog-grid">${movies.map((movie) => movieCard(movie)).join('') || '<div class="notice">Nincs találat.</div>'}</section>
         </div>
       </section>
     </main>`, '/movies');
@@ -485,7 +540,7 @@ async function renderAdmin() {
   app.innerHTML = layout(`
     <main class="admin-stage">
       <aside class="admin-sidebar">
-        <img src="/assets/production/brand-logo.png" alt="MoziJegy Pro">
+        <img src="${filmAsset('logos/mozijegy-pro-logo.webp')}" alt="MoziJegy Pro">
         <button class="active">Dashboard</button>
         <button>Filmek</button>
         <button>Vetítések</button>
@@ -582,6 +637,19 @@ document.addEventListener('click', async (event) => {
   const genreButton = event.target.closest('[data-filter-genre]');
   if (genreButton) {
     state.filters.genre = state.filters.genre === genreButton.dataset.filterGenre ? '' : genreButton.dataset.filterGenre;
+    renderMovies();
+    return;
+  }
+
+  const formatButton = event.target.closest('[data-filter-format]');
+  if (formatButton) {
+    state.filters.format = state.filters.format === formatButton.dataset.filterFormat ? '' : formatButton.dataset.filterFormat;
+    renderMovies();
+    return;
+  }
+
+  if (event.target.closest('[data-action="reset-filters"]')) {
+    state.filters = { q: '', genre: '', language: '', format: '' };
     renderMovies();
     return;
   }
