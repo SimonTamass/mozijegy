@@ -274,8 +274,7 @@ final class BookingController extends Controller
                 'ticket_label' => self::TICKET_TYPES[$item['ticket_type']]['label'] ?? 'Teljes árú',
                 'price' => (int) $item['price'],
             ], $items->fetchAll()),
-            'qr_placeholder_url' => '/assets/qr/booking-qr-placeholder.svg',
+            'qr_placeholder_url' => null,
         ];
     }
 }
-

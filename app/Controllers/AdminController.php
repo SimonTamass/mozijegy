@@ -234,7 +234,7 @@ final class AdminController extends Controller
             'age_rating' => (int) $body['age_rating'],
             'rating' => (float) ($body['rating'] ?? 7.5),
             'language' => trim((string) ($body['language'] ?? 'magyar szinkron')),
-            'poster_url' => trim((string) ($body['poster_url'] ?? '/assets/posters/png/neon-varos.png')),
+            'poster_url' => trim((string) ($body['poster_url'] ?? '/assets/reference-crops/posters/duneak-az-elveszett-vilag.png')),
             'release_date' => trim((string) ($body['release_date'] ?? date('Y-m-d'))),
             'trailer_url' => trim((string) ($body['trailer_url'] ?? '#')),
             'created_at' => $this->now(),
@@ -280,4 +280,3 @@ final class AdminController extends Controller
         return $movie ? $this->movieResource($movie) : null;
     }
 }
-

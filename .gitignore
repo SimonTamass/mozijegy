@@ -6,3 +6,4 @@
 /coverage/
 /.playwright-cli/
 /extra_source_dont_push_git/
+/public/assets/production/filmek-page/
