@@ -2285,3 +2285,406 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 900px) {
+  .profile-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .profile-layout > div {
+    min-width: 0;
+  }
+
+  .profile-sidebar {
+    position: static;
+    width: 100%;
+  }
+
+  .profile-tabs {
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 0;
+  }
+
+  .profile-tabs button {
+    flex: 1 1 150px;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(8, 16, 31, .72);
+  }
+
+  .profile-tabs .active {
+    border-color: rgba(239, 52, 57, .55);
+    border-bottom-color: rgba(239, 52, 57, .55);
+    background: rgba(239, 52, 57, .16);
+  }
+
+  .booking-row {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  .booking-row .badge,
+  .booking-row .primary,
+  .booking-row .danger,
+  .booking-row .ghost,
+  .booking-code {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 620px) {
+  .profile-sidebar {
+    padding: 16px;
+  }
+
+  .profile-sidebar .avatar {
+    width: 64px;
+    height: 64px;
+    font-size: 28px;
+  }
+
+  .profile-sidebar h2 {
+    font-size: 22px;
+  }
+
+  .profile-menu {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .profile-menu button {
+    min-width: 0;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .profile-layout h1 {
+    font-size: clamp(34px, 10vw, 44px);
+  }
+
+  .booking-row img {
+    width: 72px;
+  }
+}
+
+@media (max-width: 420px) {
+  .profile-menu {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  html,
+  body,
+  .shell {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .container {
+    width: min(100% - 24px, 1280px);
+  }
+
+  .section {
+    padding: 30px 0;
+  }
+
+  .section-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .section-head .ghost,
+  .section-head .primary {
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .movie-rail,
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .promo-grid,
+  .catalog-shell,
+  .detail-hero-inner,
+  .seat-page,
+  .checkout-grid,
+  .admin-stage {
+    grid-template-columns: 1fr !important;
+  }
+
+  .promo-card {
+    min-height: 0;
+    padding: 18px;
+  }
+
+  .mini-poster-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .mini-poster-row img {
+    width: 100%;
+    max-width: none;
+  }
+
+  .catalog-shell > *,
+  .detail-hero-inner > *,
+  .seat-page > *,
+  .checkout-grid > *,
+  .admin-stage > *,
+  .admin-main {
+    min-width: 0;
+  }
+
+  .filter-sidebar,
+  .seat-page .summary {
+    position: static;
+  }
+
+  .catalog-summary,
+  .schedule-toolbar,
+  .catalog-toolbar,
+  .seat-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .catalog-summary .view-toggle,
+  .catalog-summary .ghost,
+  .schedule-toolbar button,
+  .catalog-toolbar button {
+    width: 100%;
+  }
+
+  .catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .catalog-grid.list-mode .movie-card,
+  .movie-card.featured {
+    grid-template-columns: 1fr;
+  }
+
+  .movie-card.featured .poster-frame {
+    min-height: 0;
+  }
+
+  .movie-card.featured .poster-button img {
+    height: auto;
+    aspect-ratio: 500 / 740;
+  }
+
+  .movie-card.featured .movie-card-body {
+    border-left: 0;
+    border-top: 1px solid rgba(255, 255, 255, .08);
+  }
+
+  .card-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .movie-detail-hero {
+    min-height: auto;
+    padding: 28px 0 34px;
+    align-items: start;
+    background:
+      linear-gradient(180deg, rgba(5, 9, 19, .96), rgba(5, 9, 19, .82)),
+      var(--poster) center top / cover no-repeat,
+      url("/assets/reference-crops/backgrounds/section-accent.png") center / cover;
+  }
+
+  .detail-hero-inner {
+    gap: 18px;
+  }
+
+  .detail-poster {
+    width: min(280px, 100%);
+    justify-self: center;
+  }
+
+  .detail-hero-inner h1 {
+    font-size: clamp(34px, 10vw, 52px);
+  }
+
+  .detail-facts,
+  .benefit-row,
+  .showtime-card,
+  .session-strip,
+  .payment-options,
+  .form-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .showtime-main {
+    align-items: flex-start;
+  }
+
+  .showtime-card .primary,
+  .showtime-card .ghost {
+    width: 100%;
+  }
+
+  .seat-map {
+    padding: 14px;
+    overflow-x: hidden;
+  }
+
+  .screen {
+    margin-bottom: 14px;
+  }
+
+  .seat-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .seat {
+    min-height: 38px;
+    height: auto;
+  }
+
+  .seat-legend {
+    justify-content: flex-start;
+  }
+
+  .timer-pill {
+    width: 100%;
+  }
+
+  .summary-line {
+    align-items: flex-start;
+  }
+
+  .admin-sidebar {
+    display: none;
+  }
+
+  .admin-main {
+    padding: 16px 12px 26px;
+  }
+
+  .admin-topbar,
+  .stat-grid,
+  .admin-grid,
+  .admin-grid.lower,
+  .admin-data-grid,
+  .admin-forms {
+    grid-template-columns: 1fr !important;
+  }
+
+  .admin-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .admin-actions .ghost {
+    grid-column: 1 / -1;
+  }
+
+  .stat-card {
+    min-height: 0;
+    padding: 16px;
+  }
+
+  .stat-card i {
+    position: static;
+    margin-bottom: 10px;
+  }
+
+  .line-chart {
+    gap: 9px;
+    padding: 14px;
+  }
+
+  .admin-table article,
+  .admin-manage-row,
+  .top-movie-row {
+    grid-template-columns: 1fr !important;
+    align-items: stretch;
+  }
+
+  .admin-table article > *,
+  .admin-manage-row > *,
+  .top-movie-row > * {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .container {
+    width: min(100% - 20px, 1280px);
+  }
+
+  .movie-rail,
+  .grid,
+  .catalog-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .home-hero,
+  .films-hero {
+    min-height: auto;
+  }
+
+  .films-hero-inner {
+    padding: 34px 0;
+  }
+
+  .films-hero h1 {
+    font-size: clamp(36px, 12vw, 52px);
+  }
+
+  .filter-sidebar {
+    padding: 14px;
+  }
+
+  .movie-card.mini {
+    grid-template-columns: 74px minmax(0, 1fr);
+  }
+
+  .movie-card.mini .poster-button img,
+  .movie-card.mini .poster-frame {
+    height: 112px;
+    min-height: 112px;
+  }
+
+  .promo-card h2 {
+    font-size: clamp(28px, 10vw, 38px);
+  }
+
+  .mini-poster-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detail-hero-inner h1,
+  .page-title h1,
+  .admin-topbar h1 {
+    font-size: clamp(32px, 11vw, 42px);
+  }
+
+  .detail-poster {
+    width: min(250px, 100%);
+  }
+
+  .seat-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .seat {
+    min-height: 40px;
+  }
+
+  .seat-legend {
+    gap: 10px;
+  }
+
+  .admin-actions {
+    grid-template-columns: 1fr;
+  }
+}
