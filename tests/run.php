@@ -115,5 +115,110 @@ test('Admin tokennel elérhető a dashboard statisztika', function () use ($kern
     assertTrue($stats->body['data']['movies'] >= 10, 'Admin statisztikában film darabszámot várunk.');
 });
 
+test('Admin film CRUD működik', function () use ($kernel): void {
+    $login = request($kernel, 'POST', '/api/auth/login', [
+        'email' => 'admin@mozijegy.test',
+        'password' => 'Admin1234!',
+    ]);
+    $headers = ['authorization' => 'Bearer ' . $login->body['token']];
+
+    $create = request($kernel, 'POST', '/api/admin/movies', [
+        'title' => 'Admin Teszt Film',
+        'description' => 'Ideiglenes admin CRUD teszt film.',
+        'duration_minutes' => 99,
+        'genre' => 'Teszt',
+        'age_rating' => 12,
+        'rating' => '',
+        'poster_url' => '',
+        'release_date' => '',
+    ], $headers);
+    assertTrue($create->status === 201, 'Admin film létrehozásnak sikerülnie kell.');
+    $id = $create->body['data']['id'];
+    assertTrue($create->body['data']['rating'] === 7.5, 'Üres értékelésre alapértéket várunk.');
+
+    $update = request($kernel, 'PUT', "/api/admin/movies/{$id}", [
+        'title' => 'Admin Teszt Film Frissítve',
+        'duration_minutes' => 101,
+    ], $headers);
+    assertTrue($update->status === 200, 'Admin film frissítésnek sikerülnie kell.');
+    assertTrue($update->body['data']['title'] === 'Admin Teszt Film Frissítve', 'Frissített címet várunk.');
+
+    $delete = request($kernel, 'DELETE', "/api/admin/movies/{$id}", [], $headers);
+    assertTrue($delete->status === 200, 'Admin film törlésnek sikerülnie kell.');
+});
+
+test('Admin vetítés CRUD működik', function () use ($kernel): void {
+    $login = request($kernel, 'POST', '/api/auth/login', [
+        'email' => 'admin@mozijegy.test',
+        'password' => 'Admin1234!',
+    ]);
+    $headers = ['authorization' => 'Bearer ' . $login->body['token']];
+
+    $create = request($kernel, 'POST', '/api/admin/showtimes', [
+        'movie_id' => 1,
+        'auditorium_id' => 1,
+        'start_time' => '2099-05-15 20:30',
+        'language' => 'magyar szinkron',
+        'format' => '2D',
+        'base_price' => 3330,
+    ], $headers);
+    assertTrue($create->status === 201, 'Admin vetítés létrehozásnak sikerülnie kell.');
+    $id = $create->body['data']['id'];
+
+    $update = request($kernel, 'PUT', "/api/admin/showtimes/{$id}", [
+        'format' => 'IMAX',
+        'base_price' => 4440,
+    ], $headers);
+    assertTrue($update->status === 200, 'Admin vetítés frissítésnek sikerülnie kell.');
+    assertTrue($update->body['data']['format'] === 'IMAX', 'Frissített formátumot várunk.');
+    assertTrue($update->body['data']['base_price'] === 4440, 'Frissített árat várunk.');
+
+    $delete = request($kernel, 'DELETE', "/api/admin/showtimes/{$id}", [], $headers);
+    assertTrue($delete->status === 200, 'Admin vetítés törlésnek sikerülnie kell.');
+});
+
+test('Admin validáció elutasít hibás film és vetítés adatokat', function () use ($kernel): void {
+    $login = request($kernel, 'POST', '/api/auth/login', [
+        'email' => 'admin@mozijegy.test',
+        'password' => 'Admin1234!',
+    ]);
+    $headers = ['authorization' => 'Bearer ' . $login->body['token']];
+
+    $movie = request($kernel, 'POST', '/api/admin/movies', [
+        'title' => 'A',
+        'description' => 'rövid',
+        'duration_minutes' => 0,
+        'genre' => 'Teszt',
+        'age_rating' => 30,
+        'rating' => 11,
+        'poster_url' => 'nem-url',
+    ], $headers);
+    assertTrue($movie->status === 422, 'Hibás filmadatokra 422-t várunk.');
+    assertTrue(isset($movie->body['errors']['duration_minutes']), 'Játékidő validációt várunk.');
+
+    $showtime = request($kernel, 'POST', '/api/admin/showtimes', [
+        'movie_id' => 9999,
+        'auditorium_id' => 9999,
+        'start_time' => 'nem-datum',
+        'language' => 'magyar szinkron',
+        'format' => '4DX',
+        'base_price' => 100,
+    ], $headers);
+    assertTrue($showtime->status === 422, 'Hibás vetítésadatokra 422-t várunk.');
+    assertTrue(isset($showtime->body['errors']['movie_id']), 'Film id validációt várunk.');
+});
+
+test('Admin végpont felhasználói tokennel tiltott', function () use ($kernel): void {
+    $login = request($kernel, 'POST', '/api/auth/login', [
+        'email' => 'user@mozijegy.test',
+        'password' => 'User1234!',
+    ]);
+
+    $response = request($kernel, 'GET', '/api/admin/stats', [], [
+        'authorization' => 'Bearer ' . $login->body['token'],
+    ]);
+    assertTrue($response->status === 403, 'Nem admin felhasználóra 403-at várunk.');
+});
+
 echo PHP_EOL . "Tests: {$passed} passed, {$failed} failed" . PHP_EOL;
 exit($failed > 0 ? 1 : 0);

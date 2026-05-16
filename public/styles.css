@@ -311,6 +311,7 @@ p { color: var(--muted); line-height: 1.65; }
 
 .quick-chips { margin-top: 14px; }
 .quick-chips span,
+.quick-chips button,
 .badge {
   display: inline-flex;
   align-items: center;
@@ -323,6 +324,10 @@ p { color: var(--muted); line-height: 1.65; }
   background: rgba(10, 20, 36, .78);
   font-size: 12px;
   font-weight: 850;
+}
+
+.quick-chips button {
+  cursor: pointer;
 }
 
 .badge.gold { color: #ffe4a2; border-color: rgba(245, 189, 63, .42); background: rgba(245, 189, 63, .12); }
@@ -423,6 +428,12 @@ p { color: var(--muted); line-height: 1.65; }
 .bookmark-btn:hover {
   color: var(--red);
   border-color: rgba(239, 52, 57, .55);
+}
+
+.bookmark-btn.active {
+  color: white;
+  border-color: rgba(239, 52, 57, .66);
+  background: rgba(239, 52, 57, .78);
 }
 
 .age-tag {
@@ -836,6 +847,33 @@ p { color: var(--muted); line-height: 1.65; }
 }
 .catalog-grid { gap: 28px; }
 
+.catalog-grid.list-mode {
+  grid-template-columns: 1fr;
+}
+
+.catalog-grid.list-mode .movie-card {
+  display: grid;
+  grid-template-columns: 138px minmax(0, 1fr);
+}
+
+.catalog-grid.list-mode .poster-frame {
+  min-height: 210px;
+}
+
+.catalog-grid.list-mode .poster-button,
+.catalog-grid.list-mode .poster-button img {
+  height: 100%;
+}
+
+.catalog-grid.list-mode .poster-button img {
+  aspect-ratio: auto;
+}
+
+.catalog-grid.list-mode .movie-card-body {
+  display: grid;
+  align-content: center;
+}
+
 .schedule-days,
 .schedule-list {
   display: grid;
@@ -1212,6 +1250,25 @@ p { color: var(--muted); line-height: 1.65; }
   align-items: center;
 }
 
+.auth-demo-actions,
+.admin-access-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.auth-demo-actions {
+  margin-top: 10px;
+}
+
+.admin-access-card {
+  width: min(680px, 100%);
+  margin: 0 auto;
+  background:
+    linear-gradient(180deg, rgba(16, 29, 49, .92), rgba(8, 16, 31, .98)),
+    url("/assets/reference-crops/backgrounds/section-accent.png") center / cover;
+}
+
 .profile-layout {
   display: grid;
   grid-template-columns: 260px 1fr;
@@ -1350,7 +1407,7 @@ p { color: var(--muted); line-height: 1.65; }
 }
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.4fr repeat(3, 1fr);
+  grid-template-columns: 1.35fr repeat(4, minmax(0, 1fr));
   gap: 28px;
 }
 .footer-logo {
@@ -1365,6 +1422,10 @@ p { color: var(--muted); line-height: 1.65; }
   color: var(--muted);
 }
 .footer-grid strong { color: white; }
+
+.footer-submission span {
+  line-height: 1.35;
+}
 
 @media (max-width: 1120px) {
   .nav-inner {
@@ -1509,7 +1570,9 @@ body {
 .search-panel .select { min-height: 38px; }
 
 .quick-chips span.active,
-.quick-chips span:hover {
+.quick-chips span:hover,
+.quick-chips button.active,
+.quick-chips button:hover {
   color: white;
   border-color: rgba(239, 52, 57, .48);
   background: rgba(239, 52, 57, .18);
@@ -1869,10 +1932,12 @@ body {
   margin-bottom: 14px;
   border-bottom: 1px solid var(--line);
 }
-.profile-tabs span {
+.profile-tabs button {
   padding: 0 12px 10px;
   color: var(--muted);
   font-weight: 850;
+  border: 0;
+  background: transparent;
 }
 .profile-tabs .active {
   color: var(--red);
@@ -1985,11 +2050,49 @@ body {
 .admin-table { display: grid; gap: 0; }
 .admin-table article {
   display: grid;
-  grid-template-columns: 72px 1.3fr 1fr 80px 60px 80px;
+  grid-template-columns: 58px minmax(150px, 1.3fr) minmax(120px, 1fr) 70px 92px 104px 72px;
   gap: 10px;
   align-items: center;
   padding: 10px 0;
   border-bottom: 1px solid var(--line-soft);
+}
+
+.admin-form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-form-head h2 {
+  margin-bottom: 0;
+}
+
+.admin-manage-row {
+  display: grid;
+  grid-template-columns: 34px 48px minmax(0, 1fr) 104px 72px;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.admin-manage-row img {
+  width: 48px;
+  aspect-ratio: 330 / 490;
+  object-fit: cover;
+  border-radius: 5px;
+}
+
+.admin-manage-row span {
+  min-width: 0;
+}
+
+.admin-manage-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
 }
 
 @media (max-width: 1120px) {
@@ -2012,6 +2115,8 @@ body {
   .admin-grid.lower,
   .admin-data-grid,
   .admin-forms { grid-template-columns: 1fr; }
+  .admin-table article,
+  .admin-manage-row { grid-template-columns: 1fr; }
   .booking-row { grid-template-columns: 72px 1fr; }
   .booking-row .badge,
   .booking-row .primary,

@@ -25,7 +25,7 @@ final class Response
     public function send(): void
     {
         http_response_code($this->status);
-        foreach ($this->headers as $name => $value) {
+        foreach ($this->secureHeaders() + $this->headers as $name => $value) {
             header($name . ': ' . $value);
         }
 
@@ -36,5 +36,14 @@ final class Response
 
         echo $this->body;
     }
-}
 
+    private function secureHeaders(): array
+    {
+        return [
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Frame-Options' => 'DENY',
+            'Referrer-Policy' => 'strict-origin-when-cross-origin',
+            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=()',
+        ];
+    }
+}

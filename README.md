@@ -11,7 +11,8 @@ MoziJegy Pro egy online mozijegy-foglaló rendszer PHP 8.3, SQLite és reszponz�
 - Vendégfoglalás és regisztrált felhasználói foglalás
 - Token alapú belépés, regisztráció, kijelentkezés
 - Profil / Foglalásaim oldal
-- Admin dashboard film- és vetítéskezeléssel, foglaláslistával és statisztikákkal
+- Admin dashboard film- és vetítéskezeléssel, szerkesztéssel, törléssel, foglaláslistával és statisztikákkal
+- Admin oldali validáció, jogosultságvédelem, biztonsági HTTP fejlécek
 - SQLite relációs adatbázis migrációval és seed adatokkal
 - Docker, CI workflow és automata API tesztek
 
@@ -48,6 +49,9 @@ A tesztek külön `storage/test.sqlite` adatbázist hoznak létre, és ellenőrz
 - foglalt széket nem lehet újra lefoglalni
 - hibás e-mail validációs hibát ad
 - admin tokennel elérhető a statisztika
+- admin film és vetítés CRUD működik
+- hibás admin adatok validációs hibát adnak
+- nem admin felhasználó nem fér hozzá az admin API-hoz
 
 ## Docker
 
@@ -69,8 +73,15 @@ docker compose up --build
 | POST | `/api/auth/login` | Belépés |
 | GET | `/api/me/bookings` | Saját foglalások |
 | GET | `/api/admin/stats` | Admin statisztikák |
+| GET | `/api/admin/movies` | Admin film lista |
 | POST | `/api/admin/movies` | Film létrehozása |
+| PUT | `/api/admin/movies/{id}` | Film szerkesztése |
+| DELETE | `/api/admin/movies/{id}` | Film törlése |
+| GET | `/api/admin/showtimes` | Admin vetítés lista |
 | POST | `/api/admin/showtimes` | Vetítés létrehozása |
+| PUT | `/api/admin/showtimes/{id}` | Vetítés szerkesztése |
+| DELETE | `/api/admin/showtimes/{id}` | Vetítés törlése |
+| GET | `/api/admin/bookings` | Admin foglaláslista |
 
 ## Adatmodell
 
@@ -91,3 +102,6 @@ Az ülésfoglalás védelme két szinten történik:
 - CI pipeline GitHub Actions alatt
 - Ideiglenes ülészárolás valós idejű felületi frissítéssel
 - Admin dashboard és statisztikák
+- Induláskori Docker migráció volume használat mellett is
+- Lejárt token kezelése a kliensoldalon
+- Alap HTTP hardening: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`

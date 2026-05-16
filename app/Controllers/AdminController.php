@@ -58,6 +58,10 @@ final class AdminController extends Controller
         if ($missing) {
             return $this->validation(array_fill_keys($missing, 'Kötelező mező.'));
         }
+        $errors = $this->validateMoviePayload($request->body);
+        if ($errors) {
+            return $this->validation($errors);
+        }
 
         $slug = $this->uniqueSlug((string) $request->body['title']);
         $statement = $this->db->prepare(
@@ -83,6 +87,10 @@ final class AdminController extends Controller
         }
 
         $body = array_merge($existing, $request->body);
+        $errors = $this->validateMoviePayload($body);
+        if ($errors) {
+            return $this->validation($errors);
+        }
         $statement = $this->db->prepare(
             'UPDATE movies
              SET title = :title, description = :description, duration_minutes = :duration_minutes, genre = :genre,
@@ -146,6 +154,10 @@ final class AdminController extends Controller
         if ($missing) {
             return $this->validation(array_fill_keys($missing, 'Kötelező mező.'));
         }
+        $errors = $this->validateShowtimePayload($request->body);
+        if ($errors) {
+            return $this->validation($errors);
+        }
 
         $statement = $this->db->prepare(
             'INSERT INTO showtimes (movie_id, auditorium_id, start_time, language, format, base_price, created_at, updated_at)
@@ -153,7 +165,7 @@ final class AdminController extends Controller
         );
         $statement->execute($this->showtimePayload($request->body));
 
-        return Response::json(['message' => 'Vetítés létrehozva.'], 201);
+        return Response::json(['message' => 'Vetítés létrehozva.', 'data' => $this->findShowtime((int) $this->db->lastInsertId())], 201);
     }
 
     public function updateShowtime(Request $request, array $params): Response
@@ -172,6 +184,10 @@ final class AdminController extends Controller
         }
 
         $payload = $this->showtimePayload(array_merge($row, $request->body));
+        $errors = $this->validateShowtimePayload($payload);
+        if ($errors) {
+            return $this->validation($errors);
+        }
         $payload['id'] = $id;
         $statement = $this->db->prepare(
             'UPDATE showtimes
@@ -182,7 +198,7 @@ final class AdminController extends Controller
         unset($payload['created_at']);
         $statement->execute($payload);
 
-        return Response::json(['message' => 'Vetítés frissítve.']);
+        return Response::json(['message' => 'Vetítés frissítve.', 'data' => $this->findShowtime($id)]);
     }
 
     public function deleteShowtime(Request $request, array $params): Response
@@ -225,6 +241,10 @@ final class AdminController extends Controller
 
     private function moviePayload(array $body, string $slug): array
     {
+        $posterUrl = trim((string) ($body['poster_url'] ?? ''));
+        $releaseDate = trim((string) ($body['release_date'] ?? ''));
+        $rating = $body['rating'] ?? null;
+
         return [
             'slug' => $slug,
             'title' => trim((string) $body['title']),
@@ -232,14 +252,89 @@ final class AdminController extends Controller
             'duration_minutes' => (int) $body['duration_minutes'],
             'genre' => trim((string) $body['genre']),
             'age_rating' => (int) $body['age_rating'],
-            'rating' => (float) ($body['rating'] ?? 7.5),
+            'rating' => $rating === null || $rating === '' ? 7.5 : (float) $rating,
             'language' => trim((string) ($body['language'] ?? 'magyar szinkron')),
-            'poster_url' => trim((string) ($body['poster_url'] ?? '/assets/reference-crops/posters/duneak-az-elveszett-vilag.png')),
-            'release_date' => trim((string) ($body['release_date'] ?? date('Y-m-d'))),
+            'poster_url' => $posterUrl !== '' ? $posterUrl : '/assets/reference-crops/posters/duneak-az-elveszett-vilag.png',
+            'release_date' => $releaseDate !== '' ? $releaseDate : date('Y-m-d'),
             'trailer_url' => trim((string) ($body['trailer_url'] ?? '#')),
             'created_at' => $this->now(),
             'updated_at' => $this->now(),
         ];
+    }
+
+    private function validateMoviePayload(array $body): array
+    {
+        $errors = [];
+        $title = trim((string) ($body['title'] ?? ''));
+        $description = trim((string) ($body['description'] ?? ''));
+        $duration = (int) ($body['duration_minutes'] ?? 0);
+        $ageRating = (int) ($body['age_rating'] ?? -1);
+        $rating = $body['rating'] ?? '';
+        $posterUrl = trim((string) ($body['poster_url'] ?? ''));
+        $releaseDate = trim((string) ($body['release_date'] ?? ''));
+
+        if (strlen($title) < 2 || strlen($title) > 120) {
+            $errors['title'] = 'A cím 2 és 120 karakter között legyen.';
+        }
+        if (strlen($description) < 10) {
+            $errors['description'] = 'A leírás legalább 10 karakter legyen.';
+        }
+        if ($duration < 1 || $duration > 400) {
+            $errors['duration_minutes'] = 'A játékidő 1 és 400 perc között lehet.';
+        }
+        if ($ageRating < 0 || $ageRating > 18) {
+            $errors['age_rating'] = 'A korhatár 0 és 18 között legyen.';
+        }
+        if ($rating !== '' && ((float) $rating < 0 || (float) $rating > 10)) {
+            $errors['rating'] = 'Az értékelés 0 és 10 között lehet.';
+        }
+        if ($posterUrl !== '' && !str_starts_with($posterUrl, '/assets/') && !filter_var($posterUrl, FILTER_VALIDATE_URL)) {
+            $errors['poster_url'] = 'A poszter legyen /assets/ útvonal vagy teljes URL.';
+        }
+        if ($releaseDate !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $releaseDate)) {
+            $errors['release_date'] = 'A premier dátuma ÉÉÉÉ-HH-NN formátumú legyen.';
+        }
+
+        return $errors;
+    }
+
+    private function validateShowtimePayload(array $body): array
+    {
+        $errors = [];
+        $movieId = (int) ($body['movie_id'] ?? 0);
+        $auditoriumId = (int) ($body['auditorium_id'] ?? 0);
+        $startTime = trim((string) ($body['start_time'] ?? ''));
+        $format = trim((string) ($body['format'] ?? ''));
+        $basePrice = (int) ($body['base_price'] ?? 0);
+
+        if (!$this->exists('movies', $movieId)) {
+            $errors['movie_id'] = 'Nem létező film.';
+        }
+        if (!$this->exists('auditoriums', $auditoriumId)) {
+            $errors['auditorium_id'] = 'Nem létező terem.';
+        }
+        if (!in_array($format, ['2D', '3D', 'IMAX'], true)) {
+            $errors['format'] = 'Érvényes formátum: 2D, 3D vagy IMAX.';
+        }
+        if ($basePrice < 500 || $basePrice > 50000) {
+            $errors['base_price'] = 'Az alapár 500 és 50 000 Ft között legyen.';
+        }
+        if ($startTime === '' || strtotime($startTime) === false) {
+            $errors['start_time'] = 'Érvényes vetítési időpont szükséges.';
+        }
+
+        return $errors;
+    }
+
+    private function exists(string $table, int $id): bool
+    {
+        if (!in_array($table, ['movies', 'auditoriums'], true) || $id < 1) {
+            return false;
+        }
+
+        $statement = $this->db->prepare("SELECT id FROM {$table} WHERE id = :id");
+        $statement->execute(['id' => $id]);
+        return (bool) $statement->fetch();
     }
 
     private function showtimePayload(array $body): array
@@ -278,5 +373,22 @@ final class AdminController extends Controller
         $movie = $statement->fetch();
 
         return $movie ? $this->movieResource($movie) : null;
+    }
+
+    private function findShowtime(int $id): ?array
+    {
+        $statement = $this->db->prepare(
+            'SELECT showtimes.*, movies.title AS movie_title, movies.poster_url AS movie_poster_url,
+                    auditoriums.name AS auditorium_name, cinemas.name AS cinema_name, cinemas.address AS cinema_address
+             FROM showtimes
+             JOIN movies ON movies.id = showtimes.movie_id
+             JOIN auditoriums ON auditoriums.id = showtimes.auditorium_id
+             JOIN cinemas ON cinemas.id = auditoriums.cinema_id
+             WHERE showtimes.id = :id'
+        );
+        $statement->execute(['id' => $id]);
+        $showtime = $statement->fetch();
+
+        return $showtime ? $this->showtimeResource($showtime) : null;
     }
 }
