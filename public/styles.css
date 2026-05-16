@@ -2402,6 +2402,37 @@ body {
     max-width: 100%;
   }
 
+  .hero {
+    min-height: auto;
+  }
+
+  .hero-inner {
+    padding: 42px 0 28px;
+  }
+
+  .hero h1,
+  .hero p {
+    width: 100%;
+  }
+
+  .search-panel,
+  .toolbar,
+  .footer-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .toolbar > *,
+  .search-panel > *,
+  .footer-grid > * {
+    min-width: 0;
+  }
+
+  .search-panel .primary,
+  .toolbar .primary,
+  .toolbar .ghost {
+    width: 100%;
+  }
+
   .movie-rail,
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2488,6 +2519,29 @@ body {
     grid-template-columns: 1fr;
   }
 
+  .schedule-card {
+    grid-template-columns: 92px minmax(0, 1fr);
+  }
+
+  .schedule-card > img {
+    width: 92px;
+  }
+
+  .schedule-card aside {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  .cinema-grid,
+  .cinema-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .cinema-card {
+    padding: 18px;
+  }
+
   .movie-detail-hero {
     min-height: auto;
     padding: 28px 0 34px;
@@ -2560,6 +2614,22 @@ body {
     align-items: flex-start;
   }
 
+  .auth-scene {
+    min-height: auto;
+    align-items: start;
+  }
+
+  .auth-demo-actions,
+  .admin-access-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .auth-demo-actions button,
+  .admin-access-actions button {
+    width: 100%;
+  }
+
   .admin-sidebar {
     display: none;
   }
@@ -2628,8 +2698,17 @@ body {
   }
 
   .home-hero,
-  .films-hero {
+  .films-hero,
+  .hero {
     min-height: auto;
+  }
+
+  .hero-inner {
+    padding: 36px 0 26px;
+  }
+
+  .hero h1 {
+    font-size: clamp(34px, 12vw, 48px);
   }
 
   .films-hero-inner {
@@ -2652,6 +2731,27 @@ body {
   .movie-card.mini .poster-frame {
     height: 112px;
     min-height: 112px;
+  }
+
+  .schedule-card {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .schedule-card > img {
+    width: 76px;
+  }
+
+  .schedule-card p {
+    display: none;
+  }
+
+  .schedule-card aside {
+    grid-template-columns: 1fr;
+  }
+
+  .cinema-posters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .promo-card h2 {
@@ -2682,6 +2782,14 @@ body {
 
   .seat-legend {
     gap: 10px;
+  }
+
+  .order-movie {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .order-movie img {
+    width: 64px;
   }
 
   .admin-actions {
