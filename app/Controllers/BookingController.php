@@ -136,6 +136,48 @@ final class BookingController extends Controller
         ]);
     }
 
+    public function cancel(Request $request, array $params): Response
+    {
+        $user = $this->auth->requireUser($request);
+        if ($user instanceof Response) {
+            return $user;
+        }
+
+        $bookingId = (int) ($params['id'] ?? 0);
+        $statement = $this->db->prepare(
+            'SELECT id, status FROM bookings WHERE id = :id AND user_id = :user_id'
+        );
+        $statement->execute([
+            'id' => $bookingId,
+            'user_id' => $user['id'],
+        ]);
+        $booking = $statement->fetch();
+
+        if (!$booking) {
+            return Response::json(['message' => 'Foglalás nem található.'], 404);
+        }
+
+        if ($booking['status'] === 'cancelled') {
+            return Response::json([
+                'message' => 'Ez a foglalás már le van mondva.',
+                'booking' => $this->bookingResource($bookingId),
+            ]);
+        }
+
+        $update = $this->db->prepare(
+            "UPDATE bookings SET status = 'cancelled', updated_at = :updated_at WHERE id = :id"
+        );
+        $update->execute([
+            'id' => $bookingId,
+            'updated_at' => $this->now(),
+        ]);
+
+        return Response::json([
+            'message' => 'A foglalást lemondtuk.',
+            'booking' => $this->bookingResource($bookingId),
+        ]);
+    }
+
     private function findShowtime(int $id): ?array
     {
         $statement = $this->db->prepare(

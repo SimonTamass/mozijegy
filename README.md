@@ -72,6 +72,7 @@ docker compose up --build
 | POST | `/api/auth/register` | Regisztráció |
 | POST | `/api/auth/login` | Belépés |
 | GET | `/api/me/bookings` | Saját foglalások |
+| POST | `/api/me/bookings/{id}/cancel` | Saját foglalás lemondása |
 | GET | `/api/admin/stats` | Admin statisztikák |
 | GET | `/api/admin/movies` | Admin film lista |
 | POST | `/api/admin/movies` | Film létrehozása |

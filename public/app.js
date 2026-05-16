@@ -786,42 +786,57 @@ async function renderProfile() {
     return;
   }
   const payload = await api('/api/me/bookings');
+  const activeBookings = payload.data.filter((booking) => booking.status !== 'cancelled');
+  const cancelledBookings = payload.data.filter((booking) => booking.status === 'cancelled');
   const favoriteMovies = state.movies.filter((movie) => state.favorites.includes(movie.id));
-  const profilePanels = {
-    bookings: `
-      <div class="section-head"><div><span class="eyebrow">Profil / Foglalásaim</span><h1>Aktív foglalások</h1></div></div>
-      <div class="profile-tabs">
-        <button class="active" data-profile-section="bookings">Aktív foglalások <b>${payload.data.length}</b></button>
-        <button data-profile-section="history">Korábbi foglalások</button>
-        <button data-profile-section="cancelled">Lemondott foglalások</button>
-      </div>
-      ${payload.data.map((booking) => `
+  const bookingRows = (bookings, { cancellable = false, empty = 'Még nincs foglalásod.' } = {}) => (
+    bookings.map((booking) => {
+      const seats = booking.items.map((item) => item.seat).join(', ');
+      const statusLabel = booking.status === 'cancelled'
+        ? 'Lemondva'
+        : (booking.status === 'pending' ? 'Függőben' : 'Aktív foglalás');
+      const statusClass = booking.status === 'cancelled' ? 'danger' : 'success';
+      return `
         <article class="booking-row">
           <img src="${safeAssetUrl(booking.showtime.movie_poster_url)}" alt="${h(booking.showtime.movie_title)}">
           <div>
             <strong>${h(booking.showtime.movie_title)}</strong>
-            <div class="muted small">${h(booking.booking_code)} · ${fmtDate.format(new Date(booking.showtime.start_time.replace(' ', 'T')))} · ${h(booking.items.map((item) => item.seat).join(', '))}</div>
+            <div class="muted small">${h(booking.booking_code)} · ${fmtDate.format(new Date(booking.showtime.start_time.replace(' ', 'T')))} · ${h(seats)}</div>
           </div>
           <div class="booking-code"><span>Foglalási kód</span><strong>${h(booking.booking_code)}</strong></div>
-          <span class="badge success">Aktív foglalás</span>
-          <button class="primary" data-action="show-qr" data-code="${booking.booking_code}">${iconImg('qr')} QR jegy</button>
-        </article>`).join('') || '<div class="notice">Még nincs foglalásod.</div>'}`,
+          <span class="badge ${statusClass}">${statusLabel}</span>
+          ${cancellable ? `<button class="danger" data-cancel-booking="${booking.id}">Lemondás</button>` : ''}
+          ${booking.status === 'cancelled'
+            ? '<button class="ghost" disabled>QR nem aktív</button>'
+            : `<button class="primary" data-action="show-qr" data-code="${booking.booking_code}">${iconImg('qr')} QR jegy</button>`}
+        </article>`;
+    }).join('') || `<div class="notice">${empty}</div>`
+  );
+  const profilePanels = {
+    bookings: `
+      <div class="section-head"><div><span class="eyebrow">Profil / Foglalásaim</span><h1>Aktív foglalások</h1></div></div>
+      <div class="profile-tabs">
+        <button class="active" data-profile-section="bookings">Aktív foglalások <b>${activeBookings.length}</b></button>
+        <button data-profile-section="history">Korábbi foglalások</button>
+        <button data-profile-section="cancelled">Lemondott foglalások <b>${cancelledBookings.length}</b></button>
+      </div>
+      ${bookingRows(activeBookings, { cancellable: true, empty: 'Még nincs aktív foglalásod.' })}`,
     history: `
       <div class="section-head"><div><span class="eyebrow">Profil / Előzmények</span><h1>Korábbi foglalások</h1></div></div>
       <div class="profile-tabs">
-        <button data-profile-section="bookings">Aktív foglalások <b>${payload.data.length}</b></button>
+        <button data-profile-section="bookings">Aktív foglalások <b>${activeBookings.length}</b></button>
         <button class="active" data-profile-section="history">Korábbi foglalások</button>
-        <button data-profile-section="cancelled">Lemondott foglalások</button>
+        <button data-profile-section="cancelled">Lemondott foglalások <b>${cancelledBookings.length}</b></button>
       </div>
       <div class="notice">A demo fiókban még nincs lezárt, korábbi foglalás. A friss foglalások az aktív listában jelennek meg.</div>`,
     cancelled: `
       <div class="section-head"><div><span class="eyebrow">Profil / Lemondások</span><h1>Lemondott foglalások</h1></div></div>
       <div class="profile-tabs">
-        <button data-profile-section="bookings">Aktív foglalások <b>${payload.data.length}</b></button>
+        <button data-profile-section="bookings">Aktív foglalások <b>${activeBookings.length}</b></button>
         <button data-profile-section="history">Korábbi foglalások</button>
-        <button class="active" data-profile-section="cancelled">Lemondott foglalások</button>
+        <button class="active" data-profile-section="cancelled">Lemondott foglalások <b>${cancelledBookings.length}</b></button>
       </div>
-      <div class="notice">Nincs lemondott foglalás. Ha később lemondasz egy jegyet, itt fog megjelenni.</div>`,
+      ${bookingRows(cancelledBookings, { empty: 'Nincs lemondott foglalás. Ha később lemondasz egy jegyet, itt fog megjelenni.' })}`,
     favorites: `
       <div class="section-head"><div><span class="eyebrow">Profil / Kedvencek</span><h1>Kedvenc filmek</h1></div><button class="ghost" data-route="/movies">Filmek böngészése</button></div>
       <section class="grid">${favoriteMovies.map((movie) => movieCard(movie)).join('') || '<div class="notice">Még nincs kedvenc filmed. A filmkártyák szív ikonjával tudsz hozzáadni.</div>'}</section>`,
@@ -1102,6 +1117,19 @@ document.addEventListener('click', async (event) => {
     return;
   }
 
+  const cancelBookingButton = event.target.closest('[data-cancel-booking]');
+  if (cancelBookingButton) {
+    if (!confirm('Biztosan lemondod ezt a foglalást? A lefoglalt helyek újra elérhetőek lesznek.')) return;
+    try {
+      await api(`/api/me/bookings/${cancelBookingButton.dataset.cancelBooking}/cancel`, { method: 'POST' });
+      state.profileSection = 'cancelled';
+      await renderProfile();
+    } catch (error) {
+      alert(error.message);
+    }
+    return;
+  }
+
   if (event.target.closest('[data-action="admin-export"]')) {
     const payload = {
       generated_at: new Date().toISOString(),
@@ -1275,13 +1303,13 @@ document.addEventListener('submit', async (event) => {
     if (form.dataset.form === 'login') {
       const payload = await api('/api/auth/login', { method: 'POST', body: data });
       persistAuth(payload);
-      await navigate(payload.user.role === 'admin' ? '/admin' : '/');
+      await navigate(payload.user.role === 'admin' ? '/admin' : '/profile');
     }
 
     if (form.dataset.form === 'register') {
       const payload = await api('/api/auth/register', { method: 'POST', body: data });
       persistAuth(payload);
-      await navigate('/');
+      await navigate('/profile');
     }
 
     if (form.dataset.form === 'booking') {

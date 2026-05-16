@@ -19,6 +19,7 @@ return [
     ['DELETE', '/api/showtimes/{id}/locks', ShowtimeController::class . '@releaseSeats'],
     ['POST', '/api/bookings', BookingController::class . '@store'],
     ['GET', '/api/me/bookings', BookingController::class . '@mine'],
+    ['POST', '/api/me/bookings/{id}/cancel', BookingController::class . '@cancel'],
     ['POST', '/api/auth/register', AuthController::class . '@register'],
     ['POST', '/api/auth/login', AuthController::class . '@login'],
     ['POST', '/api/auth/logout', AuthController::class . '@logout'],
@@ -33,4 +34,3 @@ return [
     ['DELETE', '/api/admin/showtimes/{id}', AdminController::class . '@deleteShowtime'],
     ['GET', '/api/admin/bookings', AdminController::class . '@bookings'],
 ];
-

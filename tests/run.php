@@ -101,6 +101,40 @@ test('Hibás e-mail validációs hibát ad', function () use ($kernel): void {
     assertTrue($response->status === 422, 'Hibás e-mailre 422-es státuszt várunk.');
 });
 
+test('Bejelentkezett felhasználó le tudja mondani a foglalását', function () use ($kernel): void {
+    $login = request($kernel, 'POST', '/api/auth/login', [
+        'email' => 'user@mozijegy.test',
+        'password' => 'User1234!',
+    ]);
+    assertTrue($login->status === 200, 'Felhasználói belépés sikertelen.');
+    $headers = ['authorization' => 'Bearer ' . $login->body['token']];
+
+    $seats = request($kernel, 'GET', '/api/showtimes/2/seats');
+    $seatId = (int) array_values(array_column(array_filter($seats->body['seats'], fn (array $seat): bool => $seat['status'] === 'free'), 'id'))[0];
+
+    $booking = request($kernel, 'POST', '/api/bookings', [
+        'showtime_id' => 2,
+        'seats' => [$seatId],
+        'ticket_type' => 'student',
+        'customer_name' => 'Demo Felhasználó',
+        'customer_email' => 'user@mozijegy.test',
+        'accept_terms' => true,
+    ], $headers);
+    assertTrue($booking->status === 201, 'A felhasználói foglalásnak létre kell jönnie.');
+
+    $cancel = request($kernel, 'POST', "/api/me/bookings/{$booking->body['booking']['id']}/cancel", [], $headers);
+    assertTrue($cancel->status === 200, 'A lemondásnak sikerülnie kell.');
+    assertTrue($cancel->body['booking']['status'] === 'cancelled', 'Lemondott státuszt várunk.');
+
+    $mine = request($kernel, 'GET', '/api/me/bookings', [], $headers);
+    $cancelled = array_values(array_filter($mine->body['data'], fn (array $item): bool => $item['id'] === $booking->body['booking']['id']));
+    assertTrue(($cancelled[0]['status'] ?? '') === 'cancelled', 'A saját foglalások között lemondottként kell szerepelnie.');
+
+    $updatedSeats = request($kernel, 'GET', '/api/showtimes/2/seats');
+    $seat = array_values(array_filter($updatedSeats->body['seats'], fn (array $seat): bool => (int) $seat['id'] === $seatId))[0] ?? null;
+    assertTrue(($seat['status'] ?? '') === 'free', 'Lemondás után az ülésnek újra szabadnak kell lennie.');
+});
+
 test('Admin tokennel elérhető a dashboard statisztika', function () use ($kernel): void {
     $login = request($kernel, 'POST', '/api/auth/login', [
         'email' => 'admin@mozijegy.test',

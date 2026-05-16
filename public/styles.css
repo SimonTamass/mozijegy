@@ -212,6 +212,15 @@ p { color: var(--muted); line-height: 1.65; }
 
 .primary:hover { filter: brightness(1.08); }
 
+.danger {
+  border-color: rgba(239, 52, 57, .44);
+  background: rgba(239, 52, 57, .16);
+}
+
+.danger:hover {
+  background: rgba(239, 52, 57, .26);
+}
+
 .ghost {
   background: linear-gradient(180deg, rgba(20, 34, 56, .78), rgba(8, 16, 31, .88));
   border-color: #2b405f;
@@ -1976,7 +1985,7 @@ body {
   color: white;
 }
 .booking-row {
-  grid-template-columns: 78px 1fr 140px 110px 110px;
+  grid-template-columns: 78px minmax(0, 1fr) 140px 112px 108px 110px;
 }
 .booking-code {
   display: grid;
@@ -2148,6 +2157,8 @@ body {
   .booking-row { grid-template-columns: 72px 1fr; }
   .booking-row .badge,
   .booking-row .primary,
+  .booking-row .danger,
+  .booking-row .ghost,
   .booking-code { grid-column: 1 / -1; }
 }
 
@@ -2256,5 +2267,21 @@ body {
 
   .brand-lockup {
     gap: 7px;
+  }
+}
+
+.catalog-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1120px) {
+  .catalog-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .catalog-grid {
+    grid-template-columns: 1fr;
   }
 }
