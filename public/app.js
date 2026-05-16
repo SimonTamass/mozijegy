@@ -26,6 +26,13 @@ const fmtDate = new Intl.DateTimeFormat('hu-HU', {
 });
 
 const money = (value) => `${Number(value).toLocaleString('hu-HU')} Ft`;
+const BOOKING_FEE = 490;
+const TICKET_TYPES = {
+  adult: { label: 'Teljes árú', multiplier: 1 },
+  student: { label: 'Diák', multiplier: 0.82 },
+  child: { label: 'Gyerek', multiplier: 0.65 },
+  vip: { label: 'VIP', multiplier: 1.35 },
+};
 const h = (value = '') => String(value ?? '').replace(/[&<>"']/g, (char) => ({
   '&': '&amp;',
   '<': '&lt;',
@@ -78,7 +85,10 @@ const movieById = (id) => state.movies.find((movie) => movie.id === Number(id));
 const cinemas = () => unique(state.showtimes.map((showtime) => showtime.cinema_name));
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const movieShowtimes = (movieId) => state.showtimes.filter((showtime) => showtime.movie_id === Number(movieId));
-const seatPrice = (showtime) => showtime ? state.draft.selectedSeats.length * showtime.base_price : 0;
+const ticketMultiplier = (type = state.draft.ticketType) => TICKET_TYPES[type]?.multiplier ?? TICKET_TYPES.adult.multiplier;
+const ticketUnitPrice = (showtime, type = state.draft.ticketType) => showtime ? Math.round(showtime.base_price * ticketMultiplier(type)) : 0;
+const seatPrice = (showtime) => state.draft.selectedSeats.length * ticketUnitPrice(showtime);
+const bookingFee = () => state.draft.selectedSeats.length ? BOOKING_FEE : 0;
 const toDateTimeLocal = (value) => value ? value.replace(' ', 'T').slice(0, 16) : '';
 
 async function api(path, options = {}) {
@@ -126,15 +136,20 @@ function layout(content, active = '') {
       <header class="nav">
         <div class="container nav-inner">
           <button class="brand" data-route="/" aria-label="MoziJegy Pro főoldal">${brandLockup()}</button>
-          <nav class="nav-links" aria-label="Fő navigáció">
-            ${navItems.map(([path, label, activeKey]) => `<button class="${active === activeKey ? 'active' : ''}" data-route="${path}">${label}</button>`).join('')}
-          </nav>
-          <div class="nav-search">
-            <input class="input compact" placeholder="Keresés filmre, mozira..." data-quick-filter>
-            <button class="icon-btn" data-action="nav-search" aria-label="Keresés">${iconImg('search')}</button>
-          </div>
-          <div class="nav-actions">
-            ${state.user ? `<span class="user-pill">${h(state.user.name)}</span><button class="ghost" data-action="logout">Kilépés</button>` : `<button class="ghost" data-route="/login">Bejelentkezés</button><button class="primary" data-route="/login">Regisztráció</button>`}
+          <button class="nav-toggle" type="button" data-action="toggle-menu" aria-controls="mobile-menu" aria-expanded="false" aria-label="Menü megnyitása">
+            <span></span><span></span><span></span>
+          </button>
+          <div class="nav-menu" id="mobile-menu">
+            <nav class="nav-links" aria-label="Fő navigáció">
+              ${navItems.map(([path, label, activeKey]) => `<button class="${active === activeKey ? 'active' : ''}" data-route="${path}">${label}</button>`).join('')}
+            </nav>
+            <div class="nav-search">
+              <input class="input compact" placeholder="Keresés filmre, mozira..." data-quick-filter>
+              <button class="icon-btn" data-action="nav-search" aria-label="Keresés">${iconImg('search')}</button>
+            </div>
+            <div class="nav-actions">
+              ${state.user ? `<span class="user-pill">${h(state.user.name)}</span><button class="ghost" data-action="logout">Kilépés</button>` : `<button class="ghost" data-route="/login">Bejelentkezés</button><button class="primary" data-route="/login">Regisztráció</button>`}
+            </div>
           </div>
         </div>
       </header>
@@ -562,6 +577,8 @@ async function renderSeats(id) {
   const selected = new Set(state.draft.selectedSeats);
   const seats = payload.seats.map((seat) => selected.has(seat.id) ? { ...seat, status: 'selected' } : seat);
   const selectedText = selectedLabels(seats);
+  const unitPrice = ticketUnitPrice(showtime);
+  const fee = bookingFee();
   const total = seatPrice(showtime);
 
   app.innerHTML = layout(`
@@ -606,9 +623,9 @@ async function renderSeats(id) {
             <option value="vip" ${state.draft.ticketType === 'vip' ? 'selected' : ''}>VIP</option>
           </select></div>
           <div class="summary-line"><span>Ülések</span><strong>${h(selectedText)}</strong></div>
-          <div class="summary-line"><span>Jegyár</span><strong>${money(showtime.base_price)}</strong></div>
-          <div class="summary-line"><span>Online foglalási díj</span><strong>${state.draft.selectedSeats.length ? money(490) : money(0)}</strong></div>
-          <div class="summary-line total"><span>Összesen</span><strong>${money(total + (state.draft.selectedSeats.length ? 490 : 0))}</strong></div>
+          <div class="summary-line"><span>Jegyár</span><strong>${money(unitPrice)}</strong></div>
+          <div class="summary-line"><span>Online foglalási díj</span><strong>${money(fee)}</strong></div>
+          <div class="summary-line total"><span>Összesen</span><strong>${money(total + fee)}</strong></div>
           <div class="summary-line"><span>Zárolás</span><strong id="lock-countdown">${lockText()}</strong></div>
           <button class="primary full" data-route="/checkout" ${state.draft.selectedSeats.length ? '' : 'disabled'}>${iconImg('payment')} Tovább az összegzéshez</button>
           <span class="secure-note">${iconImg('shield')} Biztonságos fizetés</span>
@@ -655,6 +672,7 @@ function renderCheckout() {
     return;
   }
   const showtime = state.showtimes.find((item) => item.id === state.draft.showtimeId);
+  const fee = bookingFee();
   const total = seatPrice(showtime);
   app.innerHTML = layout(`
     <main class="checkout-scene">
@@ -694,8 +712,8 @@ function renderCheckout() {
           <div class="summary-line"><span>Ülések</span><strong>${state.draft.selectedSeats.length} db</strong></div>
           <div class="summary-line"><span>Jegytípus</span><strong>${ticketLabel(state.draft.ticketType)}</strong></div>
           <div class="summary-line"><span>Részösszeg</span><strong>${money(total)}</strong></div>
-          <div class="summary-line"><span>Foglalási díj</span><strong>${money(490)}</strong></div>
-          <div class="summary-line total"><span>Fizetendő végösszeg</span><strong>${money(total + 490)}</strong></div>
+          <div class="summary-line"><span>Foglalási díj</span><strong>${money(fee)}</strong></div>
+          <div class="summary-line total"><span>Fizetendő végösszeg</span><strong>${money(total + fee)}</strong></div>
           <div class="notice small">A kiválasztott helyeket a rendszer ideiglenesen tartja, amíg véglegesíted a foglalást.</div>
         </aside>
       </section>
@@ -704,7 +722,7 @@ function renderCheckout() {
 }
 
 function ticketLabel(type) {
-  return { adult: 'Teljes árú', student: 'Diák', child: 'Gyerek', vip: 'VIP' }[type] || 'Teljes árú';
+  return TICKET_TYPES[type]?.label || TICKET_TYPES.adult.label;
 }
 
 function renderSuccess() {
@@ -1011,6 +1029,14 @@ async function render() {
 }
 
 document.addEventListener('click', async (event) => {
+  const toggleMenuButton = event.target.closest('[data-action="toggle-menu"]');
+  if (toggleMenuButton) {
+    const nav = toggleMenuButton.closest('.nav');
+    const isOpen = nav?.classList.toggle('menu-open') || false;
+    toggleMenuButton.setAttribute('aria-expanded', String(isOpen));
+    return;
+  }
+
   const quickChip = event.target.closest('[data-action="quick-chip"]');
   if (quickChip) {
     state.filters = { q: '', genre: quickChip.dataset.genre || '', language: '', format: quickChip.dataset.format || '', cinema: '' };
@@ -1205,10 +1231,10 @@ document.addEventListener('click', async (event) => {
   }
 });
 
-document.addEventListener('change', (event) => {
+document.addEventListener('change', async (event) => {
   if (event.target.matches('[data-ticket-type]')) {
     state.draft.ticketType = event.target.value;
-    render();
+    await render();
   }
 });
 
